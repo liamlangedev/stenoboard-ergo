@@ -1,4 +1,4 @@
-# stenoboard
+# Stenoboard Ergo
 
 ## layout decisions
 
