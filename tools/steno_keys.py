@@ -104,7 +104,7 @@ def reader():
                 STATE['connected'] = bool(hfds)
                 STATE['device'] = hfds[0][0] if hfds else None
             if hfds:
-                publish('connect', text='Board verbunden')
+                publish('connect', text='board connected')
             else:
                 time.sleep(0.4)
                 continue
@@ -119,7 +119,7 @@ def reader():
                 with LOCK:
                     STATE['connected'] = False
                     STATE['device'] = None
-                publish('disconnect', text='Board getrennt')
+                publish('disconnect', text='board disconnected')
                 break
 
             if not data or last.get(name) == bytes(data):
@@ -134,7 +134,7 @@ PAGE = """<!doctype html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Stenoboard — 28 Tasten</title>
+<title>Stenoboard — 28 keys</title>
 <style>
   :root {
     --bg:#0f1115; --panel:#171a21; --line:#262b36; --fg:#e6e9ef;
@@ -186,7 +186,7 @@ PAGE = """<!doctype html>
 <header>
   <div class="dot" id="dot"></div>
   <h1>STENOBOARD · 28 TASTEN</h1>
-  <span class="muted" id="dev">warte auf Board …</span>
+  <span class="muted" id="dev">waiting for board …</span>
   <span class="grow"></span>
   <span class="muted" id="clock"></span>
 </header>
@@ -194,15 +194,15 @@ PAGE = """<!doctype html>
   <div class="board" id="board"></div>
 
   <div class="stats">
-    <div class="stat"><b id="seen">0</b><span>Tasten gesehen</span></div>
-    <div class="stat"><b id="pressed">–</b><span>gedrückt</span></div>
-    <div class="stat"><b id="missing">28</b><span>noch offen</span></div>
+    <div class="stat"><b id="seen">0</b><span>keys seen</span></div>
+    <div class="stat"><b id="pressed">–</b><span>held</span></div>
+    <div class="stat"><b id="missing">28</b><span>not yet</span></div>
     <div class="stat"><b id="maxdown">0</b><span>max. gleichzeitig</span></div>
     <div class="stat"><b id="rlen">–</b><span>Report-Bytes</span></div>
   </div>
 
   <div id="log"></div>
-  <div class="hint">Jede Taste einmal drücken — grün = funktioniert.</div>
+  <div class="hint">Press every key once — green = working.</div>
 </main>
 <script>
 // Physical layout from keyboard.json: 13 unit columns, gap at 5-6.
@@ -262,7 +262,7 @@ setInterval(updateMeta, 1000);
 function addRow(e) {
   const r = document.createElement('div');
   r.className = 'rowlog ' + e.kind;
-  const txt = e.kind === 'down' ? `S${e.switch} gedrückt`
+  const txt = e.kind === 'down' ? `S${e.switch} down`
             : e.kind === 'up' ? `S${e.switch} losgelassen`
             : e.text;
   r.innerHTML = `<time>${e.t}</time><span>${txt}</span>`;
@@ -281,18 +281,18 @@ function onEvent(e) {
     down.delete(e.switch);
     cells[e.switch].classList.remove('down');
   }
-  if (e.kind === 'connect') { dot.classList.add('on'); dev.textContent = 'Board verbunden'; }
-  if (e.kind === 'disconnect') { dot.classList.remove('on'); dev.textContent = 'getrennt'; }
+  if (e.kind === 'connect') { dot.classList.add('on'); dev.textContent = 'board connected'; }
+  if (e.kind === 'disconnect') { dot.classList.remove('on'); dev.textContent = 'disconnected'; }
   addRow(e);
   refresh();
 }
 
 const es = new EventSource('/events');
 es.onmessage = ev => onEvent(JSON.parse(ev.data));
-es.onerror = () => { dot.classList.remove('on'); dev.textContent = 'Server getrennt …'; };
+es.onerror = () => { dot.classList.remove('on'); dev.textContent = 'server disconnected …'; };
 
 fetch('/api/state').then(r => r.json()).then(s => {
-  if (s.connected) { dot.classList.add('on'); dev.textContent = 'Board verbunden'; }
+  if (s.connected) { dot.classList.add('on'); dev.textContent = 'board connected'; }
   for (const e of s.events) onEvent(e);
 });
 

@@ -105,7 +105,7 @@ def decode(name, data):
         if u == 0x45:  # F12 — boot marker
             with LOCK:
                 STATE['firmware_alive'] = True
-            publish('firmware', text='Firmware läuft')
+            publish('firmware', text='firmware running')
         elif u == 0x43:  # F10 — self-test passed
             with LOCK:
                 STATE['selftest'] = 'ok'
@@ -117,7 +117,7 @@ def decode(name, data):
         elif u == 0x44:  # F11 — scan loop proved to run
             with LOCK:
                 STATE['scan_loop'] = True
-            publish('scan', text='Scan-Loop läuft')
+            publish('scan', text='scan loop running')
         elif 0x68 <= u <= 0x74:
             idx = u - 0x68
             if mods & MOD_CTRL:
@@ -134,7 +134,7 @@ def decode(name, data):
                     text=f"GP{pin} verbunden" + (f" ({label})" if label else ''))
         else:
             publish('key', usage=u,
-                    text=f"Taste {KEY_NAMES.get(u, hex(u))}")
+                    text=f"key {KEY_NAMES.get(u, hex(u))}")
 
 
 def ticker():
@@ -159,7 +159,7 @@ def reader():
                 STATE['connected'] = bool(hfds)
                 STATE['device'] = hfds[0][0] if hfds else None
             if hfds:
-                publish('connect', text='Board verbunden')
+                publish('connect', text='board connected')
             else:
                 time.sleep(0.4)
                 continue
@@ -174,7 +174,7 @@ def reader():
                 with LOCK:
                     STATE['connected'] = False
                     STATE['device'] = None
-                publish('disconnect', text='Board getrennt')
+                publish('disconnect', text='board disconnected')
                 break
 
             if not data:
@@ -262,7 +262,7 @@ PAGE = """<!doctype html>
 <header>
   <div class="dot" id="dot"></div>
   <h1>STENOBOARD LIVE</h1>
-  <span class="muted" id="dev">warte auf Board …</span>
+  <span class="muted" id="dev">waiting for board …</span>
   <span class="muted" id="ver" style="font-size:11px;opacity:.6"></span>
   <span class="grow"></span>
   <div id="beat" title="Server lebt"></div>
@@ -270,7 +270,7 @@ PAGE = """<!doctype html>
 </header>
 <main>
   <section>
-    <h2>Selbsttest der Firmware</h2>
+    <h2>Firmware self-test</h2>
     <div class="checks">
       <div class="check" id="c-fw">Firmware</div>
       <div class="check" id="c-self">Pins lesbar</div>
@@ -280,13 +280,13 @@ PAGE = """<!doctype html>
     <h2>Zuletzt erkannter Pin</h2>
     <div class="banner">
       <div class="big" id="last">—</div>
-      <div class="muted" id="lastlabel">noch nichts berührt</div>
+      <div class="muted" id="lastlabel">nothing touched yet</div>
     </div>
 
-    <h2>Pins — berührt = grün</h2>
+    <h2>Pins — touched = green</h2>
     <div class="grid" id="grid"></div>
     <div class="hint">
-      Kabel von <code>Pin 3 (GND)</code> auf das <b>Lötauge</b> des jeweiligen Pins.
+      Wire from <code>pin 3 (GND)</code> to the <b>pad</b> of the pin in question.
       Rahmen = Matrix-Pin.
     </div>
   </section>
@@ -345,15 +345,15 @@ function onEvent(e) {
     lastBeat = Date.now();
     document.getElementById('beat').classList.add('pulse');
     setTimeout(() => document.getElementById('beat').classList.remove('pulse'), 300);
-    mark(cFw, 'ok', 'Firmware läuft');
-    mark(cScan, 'ok', 'Scan-Loop läuft');
+    mark(cFw, 'ok', 'firmware running');
+    mark(cScan, 'ok', 'scan loop running');
     return;
   }
   addRow(e);
   if (e.kind === 'connect') { dot.classList.add('on'); dev.textContent = 'Board verbunden'; }
   if (e.kind === 'disconnect') { dot.classList.remove('on'); dev.textContent = 'getrennt'; }
-  if (e.kind === 'firmware') mark(cFw, 'ok', 'Firmware läuft');
-  if (e.kind === 'scan') mark(cScan, 'ok', 'Scan-Loop läuft');
+  if (e.kind === 'firmware') mark(cFw, 'ok', 'firmware running');
+  if (e.kind === 'scan') mark(cScan, 'ok', 'scan loop running');
   if (e.kind === 'selftest') mark(cSelf, e.ok ? 'ok' : 'bad', e.ok ? 'Pins lesbar' : 'Pins NICHT lesbar');
   if (e.kind === 'pin') {
     const c = cells[e.pin];
@@ -362,7 +362,7 @@ function onEvent(e) {
       setTimeout(() => c.classList.remove('hit'), 4000);
     }
     last.textContent = 'GP' + e.pin;
-    lastlabel.textContent = e.label || 'berührt';
+    lastlabel.textContent = e.label || 'touched';
   }
 }
 
@@ -376,7 +376,7 @@ es.onerror = () => {
 setInterval(() => {
   document.getElementById('clock').textContent = new Date().toLocaleTimeString();
   if (lastBeat && Date.now() - lastBeat > 25000) {
-    mark(cFw, 'bad', 'Firmware antwortet nicht');
+    mark(cFw, 'bad', 'firmware not responding');
     mark(cScan, 'bad', 'Scan-Loop unklar');
   }
 }, 1000);

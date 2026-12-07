@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Routing-Pipeline fuer das Stenoboard-Ergo. Reihenfolge:
+# Routing pipeline for the Stenoboard Ergo. Order:
 #
-#  1. ergo_transform.py   Positionen verschieben (loescht alte Tracks)
-#  2. DSN export          ohne Tracks/Zonen
+#  1. ergo_transform.py   move positions (deletes the old tracks)
+#  2. DSN export          without tracks/zones
 #  3. freerouting         headless (-de DSN -do SES -da)
-#  4. SES import          in das Board ohne Tracks
+#  4. SES import          into the board without tracks
 #
-# Das Board hat KEINE Zonenbeschichtung (Stenoboard ist 2-lagig ohne Pour),
-# deshalb entfaellt der Pour-Schritt der Lapwing-Pipeline.
+# The board has NO copper zones (stenoboard is 2-layer without a pour), so the
+# pour step of the lapwing pipeline is dropped.
 #
-# Aufruf: bash tools/route.sh
+# Usage: bash tools/route.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -36,7 +36,7 @@ clean = f"{work}/board_notracks.kicad_pcb"
 pcbnew.SaveBoard(clean, b)
 b2 = pcbnew.LoadBoard(clean)
 pcbnew.ExportSpecctraDSN(b2, f"{work}/nav.dsn")
-print("DSN ohne Tracks:", f"{work}/nav.dsn")
+print("DSN without tracks:", f"{work}/nav.dsn")
 PY
 
 echo "== 3/4 freerouting =="
@@ -52,10 +52,10 @@ b = pcbnew.LoadBoard(src)
 pcbnew.ImportSpecctraSES(b, ses)
 n = len([t for t in b.GetTracks()])
 pcbnew.SaveBoard(dst, b)
-print("Tracks+Vias nach SES:", n)
+print("Tracks+vias after SES:", n)
 PY
 
 echo "== DRC =="
 kicad-cli pcb drc --severity-error -o "$WORK/drc.rpt" "$PCB" >/dev/null 2>&1 || true
 grep -E "Found" "$WORK/drc.rpt" | tail -4
-echo "Fertig: $PCB"
+echo "Done: $PCB"

@@ -1,20 +1,25 @@
-# stenoboard
+# stenoboard — QMK keyboard definition
 
-It's a steno keyboard powered by a pi pico running QMK!
-Make example for this keyboard (after setting up your build environment):
+28-key stenotype board for the RP2040 (Raspberry Pi Pico / Pico W).
+Hardware: [stenoboard-ergo](../README.md).
 
-    make stenoboard:default
+Copy this directory to `~/qmk_firmware/keyboards/stenoboard/` and build:
 
-Flashing example for this keyboard:
+```bash
+qmk compile -kb stenoboard -km plover    # Plover steno, Gemini PR
+qmk flash   -kb stenoboard -km plover
+```
 
-    make stenoboard:default:flash
+Other keymaps: `steno` (28 keys → a…v, w x y z 1 2, for wiring tests),
+`stuck` (reports GPIOs shorted to ground).
 
-See the [build environment setup](https://docs.qmk.fm/#/getting_started_build_tools) and the [make instructions](https://docs.qmk.fm/#/getting_started_make_guide) for more information. Brand new to QMK? Start with our [Complete Newbs Guide](https://docs.qmk.fm/#/newbs).
+`firmware/flash.sh` is the no-QMK way: it waits for the `RPI-RP2` drive, copies
+`stenoboard_plover.uf2` and waits for the board to come back as `/dev/ttyACM*`.
 
 ## Bootloader
 
-Enter the bootloader in 3 ways:
+1. **Double-tap reset** on the board (`RP2040_BOOTLOADER_DOUBLE_TAP_RESET`)
+2. **Hold BOOTSEL** while plugging in USB
+3. **`QK_BOOT` keycode** in the keymap, if present
 
-* **Bootmagic reset**: Hold down the key at (0,0) in the matrix (usually the top left key or Escape) and plug in the keyboard
-* **Physical reset button**: Briefly press the button on the back of the PCB - some may have pads you must short instead
-* **Keycode in layout**: Press the key mapped to `QK_BOOT` if it is available
+See [QMK flashing](https://docs.qmk.fm/newbs_flashing) for the general workflow.

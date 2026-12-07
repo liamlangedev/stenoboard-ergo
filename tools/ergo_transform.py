@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
-"""Stenoboard -> Stenoboard-Ergo: NUR Positionen verschieben.
+"""Stenoboard -> Stenoboard-Ergo: move positions only.
 
-Die Elektrik (Pads, Netze, Matrix, Dioden-Zuordnung, Pico-Pinbelegung) bleibt
-bitgleich. Geaendert werden ausschliesslich die (x, y, rot)-Werte der 28
-Switch-Footprints, der 28 Dioden und des Pico.
+The electrics (pads, nets, matrix, diode mapping, Pico pinout) stay
+bit-identical. Only the (x, y, rot) values of the 28 switch footprints, the
+28 diodes and the Pico change.
 
-Datenquelle: measure/STAGGER.md aus dem Schwesterprojekt steno-hardware
-(n=12 Haende, digitalisiert, rotationskorrigiert). Werte sind dx/dy relativ
-zum Mittelfinger-Home, +y zeigt zum Koerper.
+Data source: measure/STAGGER.md from the sibling project steno-hardware
+(n = 12 hands, digitised, rotation-corrected). Values are dx/dy relative to
+the middle-finger home position, +y points towards the body.
 
-    Finger   dx      dy
-    Zeige   -20.3   +8.8
-    Mittel    0.0    0.0
-    Ring    +15.5   -1.1
-    Klein   +35.7   +8.8
-    Daumen  -22.1  +44.7
+    finger    dx      dy
+    index   -20.3   +8.8
+    middle    0.0    0.0
+    ring    +15.5   -1.1
+    pinky   +35.7   +8.8
+    thumb   -22.1  +44.7
 
-Aufruf:
+Usage:
     python3 tools/ergo_transform.py <src.kicad_pcb> <dst.kicad_pcb> [--verify]
 
-Das Skript ist idempotent nur auf der ORIGINAL-Datei; fuer die Ausgabe einer
-frueheren Version erneut aus keyboard/kicad/steno.kicad_pcb starten.
+The script is idempotent only on the ORIGINAL file; to rebuild the output of an
+earlier version, start again from keyboard/kicad/steno.kicad_pcb.
 """
 from __future__ import annotations
 
@@ -31,91 +31,95 @@ import sys
 
 import pcbnew
 
-# --- Ergo-Geometrie ------------------------------------------------------
-# Zwei Groessen, die nicht verwechselt werden duerfen:
+# --- Ergo geometry -------------------------------------------------------
+# Two quantities that must not be confused:
 #
-#  * dx aus der Vermessung = FINGERKUPPEN-Positionen (n=12 Haende).
-#    Spanne Pinky->Index dort: 56.0 mm.
-#  * Spalten-Pitch eines Tastenboards = 19.0 mm (Choc-Standard, und exakt
-#    der Wert in dem Quellboard steno.kicad_pcb: alle 5 Spalten 19.00).
-#    Spanne Pinky->Index dort: 57.0 mm.
+#  * dx from the measurement = FINGERTIP positions (n = 12 hands).
+#    Pinky->index span there: 56.0 mm.
+#  * Column pitch of a keyboard = 19.0 mm (Choc standard, and exactly the
+#    value in the source own steno.kicad_pcb: all 5 columns 19.00).
+#    Pinky->index span there: 57.0 mm.
 #
-# Die Kuppen liegen enger als die Tasten, weil die Hand gespreizt aufliegt.
-# Fuer ein Tastenraster zaehlt der Pitch, nicht die Kuppe: bei 15 mm Caps
-# ergaebe der Kuppenwert (15.5 mm) nur 0.5 mm Cap-Luecke zwischen Ring und
-# Mittel - ein Fehlgriff triff zwei Tasten. Deshalb Pitch = 19.0 mm.
+# The fingertips sit closer together than the switches because the hand rests
+# spread out. A key grid has to follow the pitch, not the fingertip: with
+# 15 mm caps the measured value (15.5 mm) would leave only 0.5 mm of cap gap
+# between ring and middle - a mis-hit would press two keys. Hence pitch =
+# 19.0 mm.
 #
-# Uebernommen aus der Messung wird der STAGGER (dy), denn das ist der
-# eigentliche Ergo-Effekt: welcher Finger hoeher/tiefer liegt.
-DX_INDEX = -19.0       # 1 Spalte innen von der Referenz
-DX_MIDDLE = 0.0        # Mittelfinger = Referenz
-DX_RING = 19.0         # 1 Spalte aussen
-DX_PINKY = 38.0        # 2 Spalten aussen
+# What is taken from the measurement is the STAGGER (dy), because that is the
+# actual ergonomic effect: which finger sits higher/lower.
+DX_INDEX = -19.0       # 1 column inside the reference
+DX_MIDDLE = 0.0        # middle finger = reference
+DX_RING = 19.0         # 1 column outside
+DX_PINKY = 38.0        # 2 columns outside
 
-DY_INDEX = 8.8         # gemessen
+DY_INDEX = 8.8         # measured
 DY_MIDDLE = 0.0
-DY_RING = -1.1         # gemessen
-DY_PINKY = 8.8         # gemessen
+DY_RING = -1.1         # measured
+DY_PINKY = 8.8         # measured
 
-# Daumen-Cluster. Ruhepunkt Daumen liegt laut Messung 44.7 mm unter dem
-# Mittelfinger-Home. Legende laut Firmware-Keymap (Reihe y=3):
+# Thumb cluster. The thumb rest position is 44.7 mm below the middle-finger
+# home according to the measurement. Legends follow the firmware keymap
+# (row y = 3):
 #   S23=N1  S24=A  S25=O  |  S26=E  S27=U  S28=N2
-# (die alten Kommentare "A/E resp. O/U" und "Extra X1/X2" bezogen sich auf
-# eine fruehere Designversion und sind korrigiert).
-THUMB_REST_DY = 44.7   # Aeussere Tasten N1/N2 (S23/S28), Ruhepunkt
-THUMB_IN_DY = 41.0     # Mittlere Tasten A/U (S24/S27), 19 mm innen, 4 hoeher
-THUMB_EXTRA_DY = 45.0  # Innerste Tasten O/E (S25/S26). War 55.0; User-Request
-                       # 2026-09-30: 10 mm nach oben -> 45.0. Die innersten
-                       # Tasten liegen jetzt 4 mm ueber A/U statt 14 darunter.
-# Drehung der Daumentasten zum Daumen hin (nach innen gekippt).
+# (the old comments "A/E vs O/U" and "extra X1/X2" referred to an earlier
+# design revision and have been corrected.)
+THUMB_REST_DY = 44.7   # outer keys N1/N2 (S23/S28), rest position
+THUMB_IN_DY = 41.0     # middle keys A/U (S24/S27), 19 mm inside, 4 higher
+THUMB_EXTRA_DY = 45.0  # innermost keys O/E (S25/S26). Was 55.0; user request
+                       # 2026-09-30: move up 10 mm -> 45.0. The innermost
+                       # keys now sit 4 mm above A/U instead of 14 mm below.
+# Rotation of the thumb keys towards the thumb (tilted inwards).
 #
-# Grenze ist die Kappenbreite: eine Choc-1u-Kappe ist 17.5 x 16.5 mm
-# (nicht 15 - das war die zu optimistische Annahme der ersten Rechnung).
-# S23 und S24 liegen 19.36 mm auseinander. Eine um a Grad gedrehte Kappe hat
-# eine BBox-Breite von 17.5*(cos a + sin a):
-#     0 Grad -> 17.50  Luecke 1.86 mm
-#     3 Grad -> 18.42  Luecke 0.94 mm
-#     6 Grad -> 19.23  Luecke 0.13 mm   <- gewaehlt
-#     8 Grad -> 19.77  Ueberlappung     <- Kappen stossen sich
-# DRC sieht das nicht (prueft Kupfer, nicht Kappen), es faellt erst beim
-# Zusammenbau auf. Bei 6 Grad bleiben 0.13 mm Luft; die realen Kappen sind
-# ab Werk ca. 0.5 mm schmaler als das nominale Mass, damit ~0.6 mm.
+# The limit is the cap width: a Choc 1u cap is 17.5 x 16.5 mm
+# (not 15 - that was the over-optimistic assumption of the first
+# calculation). S23 and S24 are 19.36 mm apart. A cap rotated by a degrees has
+# a bounding box width of 17.5*(cos a + sin a):
+#     0 deg -> 17.50  gap 1.86 mm
+#     3 deg -> 18.42  gap 0.97 mm   <- chosen
+#     6 deg -> 19.23  gap 0.13 mm
+#     8 deg -> 19.77  overlap       <- caps collide
+# DRC does not see this (it checks copper, not caps); it shows up during
+# assembly. At 6 degrees 0.13 mm are left; real caps are about 0.5 mm
+# narrower than nominal, so about 0.6 mm.
 THUMB_ROT = 3.0
 
-SPLAY_DEG = 0.0        # Handachse laut Messung -1.6/-3.5 Grad -> rund 0
-ROW_PITCH = 18.0       # Stenoboard-Reihenabstand, unveraendert (Choc 18x17)
+SPLAY_DEG = 0.0        # hand axis measured -1.6/-3.5 degrees -> round to 0
+ROW_PITCH = 18.0       # stenoboard row spacing, unchanged (Choc 18x17)
 
-# Kappenrand. Choc-1u-Kappe ist 17.5 mm breit, der Pitch 19 -> 7.5 mm von
-# der Tastenmitte bis zum Kappenrand (Kappenmitte = Tastenmitte).
+# Cap edge. A Choc 1u cap is 17.5 mm wide, the pitch is 19 -> 7.5 mm from the
+# switch centre to the cap edge (cap centre = switch centre).
 CAP_HALF = 7.5
-# Freiraum vom Kappenrand bis zur Boardkante. Das Quellboard hatte 12.5;
-# 4 mm genuegen fuer ein Board, das flach aufliegt (JLCPCB verlangt nur
-# 0.2 mm Kupfer-Kante-Abstand).
+# Clearance from the cap edge to the board edge. The source board's original had 12.5;
+# 4 mm is plenty for a board that lies flat (JLCPCB only asks for 0.2 mm
+# copper-to-edge).
 EDGE_MARGIN = 4.0
 
-# Referenz: Stenoboard-Spalten x und Reihen y (gemessen, siehe README).
+# Reference: stenoboard column x and row y (measured, see README).
 SRC_COL_X_LEFT = [35.0775, 54.0775, 73.0775, 92.0775, 111.0775]
 SRC_COL_X_RIGHT = [168.0775, 187.0775, 206.0775, 225.0775, 244.0775]
 SRC_COL_X_FAR = [263.0775]
 SRC_ROW_Y = [64.485, 82.485]
 SRC_THUMB_Y = 118.485
 
-# Mittelfinger-Home beider Haende im Quellboard. Quellspalten (verifiziert):
-#   links  S1..S5  = 35.08 / 54.08 / 73.08 / 92.08 / 111.08  (aussen -> innen)
-#   rechts S6..S11 = 168.08 / 187.08 / 206.08 / 225.08 / 244.08 / 263.08
-# Der Mittelfinger ist die DRITTE Spalte von aussen, nicht die zweite:
-# links 73.0775, rechts 206.0775. Beide Daumencluster sitzen auf denselben
-# x-Werten wie die Mittelfingerspalte (S23/S28 = Mitte).
+# Middle-finger home of both hands in the source board. Source columns
+# (verified):
+#   left  S1..S5  = 35.08 / 54.08 / 73.08 / 92.08 / 111.08  (outside -> in)
+#   right S6..S11 = 168.08 / 187.08 / 206.08 / 225.08 / 244.08 / 263.08
+# The middle finger is the THIRD column from the outside, not the second:
+# left 73.0775, right 206.0775. Both thumb clusters sit on the same x values
+# as the middle-finger column (S23/S28 = centre).
 SRC_MIDDLE_L = 73.0775
 SRC_MIDDLE_R = 206.0775
 
-# Zielabstand der beiden Mittelfinger (Messung Laptop 84-92 mm).
-# Gewaehlt: 96 mm statt der gemessenen 88. Begruendung: die Bank ist im
-# Quellboard durchgehend 19-mm-Raster und die innerste Spalte ist die
-# Asterisk-Taste. Bei GAP 88 lagen die beiden '*' nur 9.4 mm auseinander
-# (15-mm-Kappe + 2 mm Luft = 17 noetig); 96 mm ergibt 17.4 mm.
-# Kosten: beide Haende 4 mm weiter aussen als gemessen -> Laptop-Pose
-# leicht gespreizt, dafuer bleibt die Stenoboard-Bank vollstaendig.
+# Target distance between the two middle fingers (measurement 84-92 mm).
+# Chosen: 120 mm instead of the measured 88. Reasoning: the bank is a uniform
+# 19 mm grid in the source board and the innermost column is the asterisk key.
+# At GAP 88 the two '*' were only 9.4 mm apart; 120 mm also pays for the Pico,
+# which is 23.1 mm wide and sits between the asterisk columns, which need
+# 2 x 9.125 mm for their diode offsets plus clearance -> 42.1 mm between the
+# asterisk caps. At 96 mm the asterisks were only 28 mm apart and the Pico
+# overlapped S6/S17.
 GAP = 120.0
 
 
@@ -125,84 +129,84 @@ def rot_off(ox: float, oy: float, deg: float) -> tuple[float, float]:
 
 
 def target_positions() -> dict[str, tuple[float, float, float]]:
-    """Designator -> (x, y, rot) fuer alle 28 Switches.
+    """Designator -> (x, y, rot) for all 28 switches.
 
-    Spaltenreihenfolge ist im Quellboard von AUSSEN nach INNEN nummeriert:
-      links  S1=pinky S2=ring S3=Mitte S4=index S5=innen
-      rechts S6=innen S7=index S8=Mitte S9=ring S10=pinky S11=D/Z-Spalte
-    Die dx/dy-Werte aus STAGGER.md sind relativ zum MITTELFINGER, also
-    relativ zu S3 (links) bzw. S8 (rechts).
+    The source board numbers columns from the OUTSIDE inwards:
+      left  S1=pinky S2=ring S3=middle S4=index S5=inner
+      right S6=inner S7=index S8=middle S9=ring S10=pinky S11=D/Z column
+    The dx/dy values from STAGGER.md are relative to the MIDDLE finger, i.e.
+    relative to S3 (left) and S8 (right).
     """
     out: dict[str, tuple[float, float, float]] = {}
-    # Die dx-Werte aus STAGGER.md beschreiben die RECHTE Hand: Pinky liegt
-    # aussen (+35.7), Index innen (-20.3). Fuer die linke Hand wird dx
-    # GESPIEGELT (Vorzeichen negieren), sonst landete der linke Pinky innen
-    # bei -8.3 statt aussen bei -79.7 (Kollision S1/S11 mit 0.9 mm).
-    # Zentrierung: die beiden Mittelfinger-Spalten liegen GAP auseinander,
-    # also bei -GAP/2 und +GAP/2.
+    # The dx values from STAGGER.md describe the RIGHT hand: pinky outside
+    # (+35.7), index inside (-20.3). For the left hand dx is MIRRORED (sign
+    # flipped), otherwise the left pinky ended up inside at -8.3 instead of
+    # outside at -79.7 (collision S1/S11 with 0.9 mm).
+    # Centring: the two middle-finger columns are GAP apart, so at -GAP/2 and
+    # +GAP/2.
     mid_l = -GAP / 2.0
     mid_r = +GAP / 2.0
 
-    # Linke Hand, aussen (pinky) nach innen. Die 5. Spalte ist die
-    # ASTERISK-Spalte der Bank (S5/S16 = "*"), kein Finger: sie sitzt 19 mm
-    # INNEN neben der Index-Spalte, also naeher an der Boardmitte.
-    # Vorzeichen: dx wird fuer links negiert, "innen" heisst groesserer
-    # x-Wert als der Index. INNER = -DX_INDEX + 19 = +39.3 (nicht -39.3,
-    # das war die Pinky-Position und liess S5 auf S1 fallen).
-    INNER = -DX_INDEX + 19.0           # Asterisk-Spalte, links +39.3
+    # Left hand, outside (pinky) to inside. The 5th column is the ASTERISK
+    # column of the bank (S5/S16 = "*"), not a finger: it sits 19 mm INSIDE
+    # next to the index column, i.e. closer to the board centre.
+    # Signs: dx is negated for the left side, "inside" means a larger x than
+    # the index. INNER = -DX_INDEX + 19 = +39.3 (not -39.3, that was the pinky
+    # position and made S5 land on S1).
+    INNER = -DX_INDEX + 19.0           # asterisk column, +39.3 on the left
     left = [
-        ("S1", -DX_PINKY, DY_PINKY),   # pinky aussen
+        ("S1", -DX_PINKY, DY_PINKY),   # pinky outside
         ("S2", -DX_RING, DY_RING),     # ring
-        ("S3", -DX_MIDDLE, DY_MIDDLE), # Mittelfinger = Referenz
+        ("S3", -DX_MIDDLE, DY_MIDDLE), # middle finger = reference
         ("S4", -DX_INDEX, DY_INDEX),   # index
-        ("S5", INNER, DY_INDEX),       # Asterisk-Spalte, innen
+        ("S5", INNER, DY_INDEX),       # asterisk column, inside
     ]
     for ref, dx, dy in left:
-        out[ref] = (mid_l + dx, dy - ROW_PITCH, 0.0)        # Reihe 0
-        out["S" + str(int(ref[1:]) + 11)] = (mid_l + dx, dy, 0.0)  # Reihe 1
+        out[ref] = (mid_l + dx, dy - ROW_PITCH, 0.0)        # row 0
+        out["S" + str(int(ref[1:]) + 11)] = (mid_l + dx, dy, 0.0)  # row 1
 
-    # Rechte Hand, innen (Asterisk-Spalte) nach aussen (D/Z).
+    # Right hand, inside (asterisk column) to outside (D/Z).
     right = [
-        ("S6", DX_INDEX - 19.0, DY_INDEX),   # Asterisk-Spalte, innen
+        ("S6", DX_INDEX - 19.0, DY_INDEX),   # asterisk column, inside
         ("S7", DX_INDEX, DY_INDEX),          # index
-        ("S8", DX_MIDDLE, DY_MIDDLE),        # Mittelfinger = Referenz
+        ("S8", DX_MIDDLE, DY_MIDDLE),        # middle finger = reference
         ("S9", DX_RING, DY_RING),            # ring
         ("S10", DX_PINKY, DY_PINKY),         # pinky
-        ("S11", DX_PINKY + 17.5, DY_PINKY),  # D/Z-Spalte, 17.5 statt 19
+        ("S11", DX_PINKY + 17.5, DY_PINKY),  # D/Z column, 17.5 instead of 19
     ]
     for ref, dx, dy in right:
         out[ref] = (mid_r + dx, dy - ROW_PITCH, 0.0)
         n = int(ref[1:])
         out["S" + str(n + 11)] = (mid_r + dx, dy, 0.0)
 
-    # Daumenreihe, an den Mittelfingerspalten verankert. Quell-x der Daumen
-    # deckt sich mit der Mittelfingerspalte (73.08 links, 206.08 rechts).
-    # Je Hand drei Tasten, relativ zur Mittelfingerspalte (Keymap-Legende):
-    #   N1/N2 (aussen)            dx 0      dy THUMB_REST_DY (44.7)
-    #   A/U (mitte)               dx +/-19  dy THUMB_IN_DY    (41.0)
-    #   O/E (innen)               dx +/-38  dy THUMB_EXTRA_DY (45.0, 2026-09-30
-    #                                       von 55.0 auf User-Wunsch 10 mm hoch)
-    # Quelle: measure/STAGGER.md, Abschnitt "Daumen-Cluster".
-    # Vorher waren S23/S25 bzw. S28/S26 vertauscht: S23 stand auf 41 statt 45,
-    # S25 auf 44.7 statt 55 - die Stufe sass an der falschen Taste.
+    # Thumb row, anchored on the middle-finger columns. The thumb source x
+    # matches the middle-finger column (73.08 left, 206.08 right).
+    # Three keys per hand, relative to the middle-finger column (keymap
+    # legend):
+    #   N1/N2 (outer)             dx 0      dy THUMB_REST_DY (44.7)
+    #   A/U (middle)              dx +/-19  dy THUMB_IN_DY    (41.0)
+    #   O/E (inner)               dx +/-38  dy THUMB_EXTRA_DY (45.0, 2026-09-30
+    #                                       raised from 55.0 by 10 mm on request)
+    # Source: measure/STAGGER.md, section "thumb cluster".
+    # Previously S23/S25 and S28/S26 were swapped: S23 sat at 41 instead of 45,
+    # S25 at 44.7 instead of 55 - the step was on the wrong key.
     #
-    # Zusaetzlich werden die Daumentasten gedreht, damit sie zum Daumen
-    # zeigen statt achsenparallel zu stehen. Nur diese sechs Tasten (S23-S28)
-    # werden gedreht; S1-S22 und der Pico bleiben bei rot = 0.
-    # Der Winkel ist durch die Kappenbreite begrenzt, nicht durch die
-    # gemessene Daumenachse (die waere 125-134 Grad zur Fingerrichtung, also
-    # viel mehr): Choc-1u ist 17.5 x 16.5 mm, S23 und S24 liegen 19.36 mm
-    # auseinander -> siehe THUMB_ROT oben.
-    # Vorzeichen: links -THUMB_ROT, rechts +THUMB_ROT. Damit kippt die
-    # Kappen-Oberkante beidseitig von der Mitte weg nach aussen - die Kappen
-    # spreizen wie ein umgekehrtes V (Dach von der Mitte nach aussen
-    # abfallend). Massgeblich ist das SVG-/Render-Koordinatensystem (x rechts,
-    # y nach UNTEN, wie die .kicad_pcb-Datei selbst):
-    #   Kappen-Oberkante zeigt nach -y; bei SVG-rotate(a) ist die Normale
-    #   (sin a, -cos a). Links soll sie nach links kippen (sin a < 0), rechts
-    #   nach rechts (sin a > 0) - also links negativ, rechts positiv.
-    # Gegenprobe ueber die Pad-Achse (Pad1->Pad2, Basis bei rot=0 ist 22.78):
-    #   links -3 -> 25.78 Grad, rechts +3 -> 19.78 Grad, also gespiegelt.
+    # The thumb keys are also rotated so they face the thumb instead of
+    # standing axis-parallel. Only these six keys (S23-S28) rotate; S1-S22 and
+    # the Pico stay at rot = 0.
+    # The angle is limited by the cap width, not by the measured thumb axis
+    # (which would be 125-134 degrees to the finger direction, i.e. much
+    # more): Choc 1u is 17.5 x 16.5 mm, S23 and S24 are 19.36 mm apart -> see
+    # THUMB_ROT above.
+    # Signs: left -THUMB_ROT, right +THUMB_ROT. That tilts the cap top edge
+    # outwards on both sides - the caps spread like an inverted V (roof
+    # sloping down from the centre outwards). The rendering coordinate system
+    # applies (x right, y DOWN, as in the .kicad_pcb file itself):
+    #   the cap top edge points to -y; with SVG rotate(a) the normal is
+    #   (sin a, -cos a). On the left it should tilt left (sin a < 0), on the
+    #   right to the right (sin a > 0) - so left negative, right positive.
+    # Cross-check via the pad axis (pad1->pad2, base at rot=0 is 22.78):
+    #   left -3 -> 25.78 degrees, right +3 -> 19.78 degrees, i.e. mirrored.
     out["S23"] = (mid_l + DX_MIDDLE, THUMB_REST_DY, -THUMB_ROT)
     out["S24"] = (mid_l + DX_MIDDLE + 19.0, THUMB_IN_DY, -THUMB_ROT)
     out["S25"] = (mid_l + DX_MIDDLE + 38.0, THUMB_EXTRA_DY, -THUMB_ROT)
@@ -214,14 +218,14 @@ def target_positions() -> dict[str, tuple[float, float, float]]:
 
 def add_plant_silk(board, svg_path: str, cx: float = 0.0, cy: float = 42.5,
                    size: float = 16.0) -> int:
-    """Pflanzen-Logo als weisse Silkscreen-Polygone zwischen den Daumenreihen.
+    """Plant logo as white silkscreen polygons between the thumb rows.
 
-    Quelle tools/plant-1573.svg (viewBox 256x256, y wie KiCad nach unten).
-    Skaliert auf `size` mm, zentriert bei (cx, cy). 2026-09-30 auf User-
-    Wunsch 5 mm nach oben (47.5 -> 42.5).
+    Source tools/plant-1573.svg (viewBox 256x256, y downwards like KiCad).
+    Scaled to `size` mm, centred at (cx, cy). 2026-09-30 moved 5 mm up
+    (47.5 -> 42.5) on request.
     """
     if not os.path.exists(svg_path):
-        print(f"plant-svg fehlt ({svg_path}) - Logo uebersprungen")
+        print(f"plant svg missing ({svg_path}) - logo skipped")
         return 0
     from svgelements import SVG, Path, Polygon, Polyline
     doc = SVG.parse(svg_path)
@@ -258,7 +262,7 @@ def add_plant_silk(board, svg_path: str, cx: float = 0.0, cy: float = 42.5,
 
 
 def net_snapshot(board) -> dict[str, tuple[int, int]]:
-    """Designator -> (anzahl Pads, anzahl Pads MIT Netz). Rein lesend."""
+    """Designator -> (pad count, pads WITH a net). Read-only."""
     snap = {}
     for f in board.GetFootprints():
         ref = f.GetReference()
@@ -273,12 +277,12 @@ def main() -> None:
     ap.add_argument("src")
     ap.add_argument("dst")
     ap.add_argument("--verify", action="store_true",
-                    help="Netze/Pads vor und nach dem Verschieben vergleichen")
+                    help="compare nets/pads before and after moving")
     args = ap.parse_args()
 
     board = pcbnew.LoadBoard(args.src)
     if board is None:
-        sys.exit(f"konnte {args.src} nicht laden")
+        sys.exit(f"could not load {args.src}")
 
     before = net_snapshot(board)
 
@@ -297,19 +301,19 @@ def main() -> None:
             f.SetOrientationDegrees(rot)
             moved += 1
         elif ref == "U2":
-            # Pico in die freie Flaeche zwischen den innersten Kappen.
-            # Nicht die Spaltenmitten mitteln: die Kappe der Asterisk-Spalte
-            # reicht 7.5 mm weit, also liegt die echte freie Kante bei
-            # Spaltenmitte +/- 9.5 (7.5 halbe Kappe + 2 mm Luft).
-            # Vorher stand er bei Spaltenmitte-Mittelwert und lag damit auf
-            # S6/S17 (DRC courtyards_overlap + shorting_items).
-            # Die rechte Asterisk-Spalte ist das Spiegelbild der linken:
-            # links  mid_l - DX_INDEX + 19, rechts mid_r + DX_INDEX - 19.
-            # Vorher stand rechts mid_r + DX_INDEX (=+33) - das ist der
-            # Mittelfinger-Offset, nicht die Spalte. Dadurch rutschte das
-            # Pico-Zentrum von 0 auf +9.5 und lag auf S6/S17.
-            left_inner = mid_l - DX_INDEX + 19.0     # Asterisk links
-            right_inner = mid_r + DX_INDEX - 19.0    # Asterisk rechts
+            # Pico into the free area between the innermost caps.
+            # Do not average the column centres: the asterisk column's cap
+            # reaches 7.5 mm out, so the real free edge is at column centre
+            # +/- 9.5 (7.5 half cap + 2 mm clearance).
+            # Previously it sat at the mean of the column centres and
+            # therefore on S6/S17 (DRC courtyards_overlap + shorting_items).
+            # The right asterisk column mirrors the left:
+            # left  mid_l - DX_INDEX + 19, right mid_r + DX_INDEX - 19.
+            # Before, the right side had mid_r + DX_INDEX (= +33) - that is
+            # the middle-finger offset, not the column. That moved the Pico
+            # centre from 0 to +9.5 and onto S6/S17.
+            left_inner = mid_l - DX_INDEX + 19.0     # asterisk left
+            right_inner = mid_r + DX_INDEX - 19.0    # asterisk right
             free_l = left_inner + 9.5
             free_r = right_inner - 9.5
             gap_center = (free_l + free_r) / 2.0
@@ -317,15 +321,15 @@ def main() -> None:
                                           pcbnew.FromMM(DY_MIDDLE)))
             f.SetOrientationDegrees(0.0)
             moved += 1
-    # Kupfer-Logo G*** (Wert "LOGO") wird ENTFERNT, nicht verschoben: es ist
-    # Dekoration und kostet nur Flaeche. Entfernt wird es weiter oben, vor
-    # der Positionsschleife (SWIG-Handle).
+    # Copper logo G*** (value "LOGO") is REMOVED, not moved: it is decoration
+    # and only costs board area. It is removed above, before the position
+    # loop (SWIG handle).
 
-    # Dioden folgen ihrem Switch. Regel im Quellboard gemessen (alle 28 Paare
-    # ohne Ausnahme): Dn liegt bei Sn + (+9.125, +3.750), Rotation 90 Grad.
-    # Die Zuordnung ist 1:1 (D1->S1 ... D28->S28), nicht ueber die Matrix.
-    # Der Offset wird um die Switch-Rotation gedreht, damit er bei spaeterem
-    # Splay weiterhin stimmt (hier rot=0, also unveraendert).
+    # Diodes follow their switch. Rule measured in the source board (all 28
+    # pairs without exception): Dn sits at Sn + (+9.125, +3.750), rotation
+    # 90 degrees. The mapping is 1:1 (D1->S1 ... D28->S28), not via the
+    # matrix. The offset is rotated by the switch rotation so it still holds
+    # after a later splay (here rot=0, so unchanged).
     rot_of = {ref: t[2] for ref, t in targets.items()}
     diodes = 0
     for f in board.GetFootprints():
@@ -336,27 +340,28 @@ def main() -> None:
         if sw not in targets:
             continue
         x, y, rot = targets[sw]
-        # Dioden-Offset. Zwei Faelle:
-        #  * gerade Tasten (rot 0): unveraendert 9.125 wie im Quellboard.
-        #  * gedrehte Daumentasten: 10.0. Bei 9.125 rotierte das NPTH-Loch
-        #    der eigenen Taste in das Diodenpad (DRC hole_clearance,
-        #    1.40 mm statt 1.62 mm). Empirisch geprueft: 10.0 gibt 2.11 mm,
-        #    mehr als 10.0 schiebt die Diode in die Nachbartaste.
-        #  * D23 (S23, aechtze Daumentaste links): Diode nach AUSSEN
-        #    gespiegelt. Sie lag mit +10.56 nur 9.96 mm von S24 entfernt
-        #    und kollidierte mit dessen NPTH-Loch (0.04 mm Rand). Nach
-        #    aussen hat S23 als Randtaste 20 mm Platz.
-        # Die Daumentasten bekommen feste Offsets, weil im Cluster die
-        # Nachbarn sonst kollidieren. Alle sechs zeigen mit der Diode zur
-        # Cluster-Mitte (dort ist Platz), also links +x, rechts -x:
-        #   links  S23(-60), S24(-41), S25(-22) -> +10.0
-        #   rechts S28( 60), S27( 41), S26( 22) -> -10.0
-        # Ohne die expliziten Werte landeten D27 und D28 nur 1 mm auseinander
+        # Diode offset. Two cases:
+        #  * straight keys (rot 0): unchanged 9.125 as in the source board.
+        #  * rotated thumb keys: 10.0. At 9.125 the NPTH hole of the key
+        #    rotated into the diode pad (DRC hole_clearance, 1.40 mm instead
+        #    of 1.62 mm). Measured empirically: 10.0 gives 2.11 mm, more than
+        #    10.0 pushes the diode into the neighbouring key.
+        #  * D23 (S23, outer left thumb key): diode mirrored OUTWARDS. It was
+        #    only 9.96 mm from S24 at +10.56 and collided with its NPTH hole
+        #    (0.04 mm margin). Pointing outwards, S23 as an edge key has
+        #    20 mm of room.
+        # The thumb keys get fixed offsets because inside the cluster the
+        # neighbours would collide otherwise. All six point with the diode
+        # towards the cluster centre (that is where the room is), so left +x,
+        # right -x:
+        #   left  S23(-60), S24(-41), S25(-22) -> +10.0
+        #   right S28( 60), S27( 41), S26( 22) -> -10.0
+        # Without the explicit values D27 and D28 ended up only 1 mm apart
         # (DRC courtyards_overlap).
-        # Bei der V-Drehung (links +9, rechts -9) zeigt S23/S28 in dieselbe
-        # Richtung wie die uebrigen vier; bei der frueheren A-Drehung mussten
-        # sie gespiegelt werden. Empirisch geprueft: +-8, +-10 und +-12 geben
-        # alle 0 DRC, 10.0 liegt mittig.
+        # With the V rotation (left +9, right -9) S23/S28 point in the same
+        # direction as the other four; with the earlier A rotation they had to
+        # be mirrored. Measured empirically: +-8, +-10 and +-12 all give 0
+        # DRC violations, 10.0 sits in the middle.
         THUMB_DIODE_OX = {
             "S23": 10.0, "S24": 10.0, "S25": 10.0,
             "S26": -10.0, "S27": -10.0, "S28": -10.0,
@@ -373,21 +378,21 @@ def main() -> None:
         f.SetOrientationDegrees(90.0 + rot)
         diodes += 1
 
-    # Board-Umriss neu aufbauen. Der Original-Umriss ist eine T-Form
-    # (Bank + Zunge) im Quellkoordinatensystem. Nach dem Verschieben deckt
-    # er die Tasten nicht mehr richtig ab (Zunge zu kurz, Raender 31 mm).
-    # Neu aus den tatsaechlichen Positionen: 7.5 mm halbe Kappe + 4.0 mm
-    # Rand = 11.5. Das Quellboard hatte 12.5 mm Rand (M=20); 4 mm ist fuer
-    # ein Handgelenk-aufgelegtes Board reichlich (JLCPCB fordert 0.2 mm
-    # Kupferabstand zur Kante) und spart rund 13 mm Breite + 15 mm Hoehe.
+    # Rebuild the board outline. The original outline is a T shape (bank +
+    # tongue) in the source coordinate system. After moving, it no longer
+    # covers the keys properly (tongue too short, margins 31 mm).
+    # Built anew from the actual positions: 7.5 mm half cap + 4.0 mm margin =
+    # 11.5. The source board's original had 12.5 mm margin (M=20); 4 mm is plenty for a
+    # board with the wrist resting on the desk (JLCPCB asks for 0.2 mm
+    # copper-to-edge) and saves about 13 mm width + 15 mm height.
     swxy = [f.GetPosition() for f in board.GetFootprints()
             if f.GetReference().startswith("S")
             and f.GetReference()[1:].isdigit()]
-    # Bank = alles oberhalb y=30, Zunge = Daumenreihe darunter.
+    # Bank = everything above y=30, tongue = the thumb row below it.
     bank = [p for p in swxy if p.y / 1e6 < 30.0]
     tongue = [p for p in swxy if p.y / 1e6 >= 30.0]
     M = CAP_HALF + EDGE_MARGIN
-    F = 3.375         # Fase, wie im Original
+    F = 3.375         # chamfer, as in the original
     bx0 = min(p.x / 1e6 for p in bank) - M
     bx1 = max(p.x / 1e6 for p in bank) + M
     by0 = min(p.y / 1e6 for p in bank) - M
@@ -395,36 +400,36 @@ def main() -> None:
     zx0 = min(p.x / 1e6 for p in tongue) - M
     zx1 = max(p.x / 1e6 for p in tongue) + M
     zy1 = max(p.y / 1e6 for p in tongue) + M
-    # Der Pico ragt ueber die Bankoberkante hinaus (54 mm hoch gegen 38 mm
-    # Bank). Ohne diese Korrektur liegt er nach dem Verkleinern teilweise
-    # ausserhalb von Edge.Cuts - DRC "item outside board".
+    # The Pico reaches past the bank's top edge (54 mm tall against a 38 mm
+    # bank). Without this correction it ends up partly outside Edge.Cuts
+    # after shrinking - DRC "item outside board".
     mcu = next((f for f in board.GetFootprints() if f.GetReference() == "U2"),
                None)
     if mcu is not None:
         mb = mcu.GetBoundingBox(False, False)
         by0 = min(by0, pcbnew.ToMM(mb.GetTop()) - EDGE_MARGIN)
         by1 = max(by1, pcbnew.ToMM(mb.GetBottom()) + EDGE_MARGIN)
-    # Fase an den AUSSEN-Ecken (konvex, F) und 45°-Fase an den INNEN-Ecken
-    # (konkav, C): der Uebergang Zunge->Bank wird als schraeges Dreieck
-    # aufgefuellt (Material HINZU, nicht weg) — die Kante laeuft vom
-    # schmalen Zungenrand 45° auf die breite Bankkante (User-Request
-    # 2026-09-30: "Dreieck vom kleinen auf gross", kein Abschneiden).
-    #   Aussen: (bx0,by0) (bx1,by0) (bx1,by1) (bx0,by1) sowie die beiden
-    #           Zungen-Enden (zx1,zy1) (zx0,zy1)
-    #   Innen : (zx1,by1) und (zx0,by1) mit auswaerts-gefuellter C-Fase
+    # Chamfer on the OUTSIDE corners (convex, F) and a 45 degree chamfer on
+    # the INSIDE corners (concave, C): the tongue->bank transition is filled
+    # as a slanted triangle (material ADDED, not cut away) - the edge runs
+    # 45 degrees from the narrow tongue edge out to the wide bank edge
+    # (user request 2026-09-30: "triangle from small to large", no cutting).
+    #   outside: (bx0,by0) (bx1,by0) (bx1,by1) (bx0,by1) plus the two tongue
+    #            ends (zx1,zy1) (zx0,zy1)
+    #   inside : (zx1,by1) and (zx0,by1) with an outward-filled C chamfer
     C = 4.0
     poly = [
         (bx0 + F, by0), (bx1 - F, by0), (bx1, by0 + F),
         (bx1, by1 - F), (bx1 - F, by1),
-        (zx1 + C, by1),                     # Innenecke rechts: Dreieck aufwaerts
+        (zx1 + C, by1),                     # inner corner right: triangle up
         (zx1, by1 + C),
-        (zx1, zy1 - F), (zx1 - F, zy1),     # Aussenecke Zungenende rechts
-        (zx0 + F, zy1), (zx0, zy1 - F),     # Aussenecke Zungenende links
+        (zx1, zy1 - F), (zx1 - F, zy1),     # outer corner tongue end right
+        (zx0 + F, zy1), (zx0, zy1 - F),     # outer corner tongue end left
         (zx0, by1 + C),
-        (zx0 - C, by1),                     # Innenecke links: Dreieck aufwaerts
+        (zx0 - C, by1),                     # inner corner left: triangle up
         (bx0 + F, by1), (bx0, by1 - F), (bx0, by0 + F),
     ]
-    # Alten Umriss entfernen, neuen als geschlossene Polylinie anlegen.
+    # Remove the old outline, add the new one as a closed polyline.
     for d in list(board.GetDrawings()):
         if d.GetLayerName() == "Edge.Cuts":
             board.Remove(d)
@@ -441,48 +446,47 @@ def main() -> None:
     shape.SetPolyShape(ps)
     shape.SetLayer(pcbnew.Edge_Cuts)
     board.Add(shape)
-    print(f"umriss neu: {len(poly)} Punkte, "
+    print(f"outline rebuilt: {len(poly)} points, "
           f"{bx1-bx0:.1f} x {zy1-by0:.1f} mm")
 
     plant = add_plant_silk(board, os.path.join(os.path.dirname(__file__),
                                                "plant-1573.svg"))
-    print(f"plant-silk: {plant} Polygone")
+    print(f"plant silk: {plant} polygons")
 
-    # Logo entfernen, BEVOR die Tracks geloescht werden. Beide Remove()-
-    # Aufrufe invalidieren den SWIG-Footprint-Handle fuer alle danach
-    # geholten Objekte ("no attribute 'GetReference'"). Reihenfolge daher:
-    # erst Logo (eigener, abgeschlossener Footprint-Durchlauf), dann Tracks.
-    # Ein zweiter Footprint-Durchlauf nach dem Logo-Remove ist erlaubt, weil
-    # Remove() auf Footprints die neu geholte Liste nicht beschaedigt.
+    # Remove the logo BEFORE deleting the tracks. Both Remove() calls
+    # invalidate the SWIG footprint handle for every object fetched
+    # afterwards ("no attribute 'GetReference'"). Hence the order: logo first
+    # (own, self-contained footprint pass), then tracks. A second footprint
+    # pass after the logo removal is fine, because Remove() on footprints does
+    # not damage the freshly fetched list.
     for f in list(board.GetFootprints()):
         if f.GetReference() == "G***":
             board.Remove(f)
             removed_logo += 1
 
-    # Alte Leiterbahnen entfernen. Sie verbinden die ALTEN Pad-Positionen;
-    # nach dem Verschieben wuerden sie kreuz und quer ueber das neue Layout
-    # laufen und Kurzschluesse erzeugen. Das Board muss nach der
-    # Geometrieaenderung neu geroutet werden. Das Quellboard hatte
-    # 159 Segmente, 0 Vias, keine Zonen -> kein Verlust an Information:
-    # die Netzliste steht vollstaendig in den Pads.
+    # Remove the old tracks. They connect the OLD pad positions; after moving
+    # they would run diagonally across the new layout and create shorts. The
+    # board has to be re-routed after the geometry change. The source board's original
+    # had 159 segments, 0 vias, no zones -> no loss of information: the
+    # netlist is fully contained in the pads.
     tracks_before = len(list(board.GetTracks()))
     for t in list(board.GetTracks()):
         board.Remove(t)
-    print(f"tracks entfernt: {tracks_before} (muessen neu geroutet werden)")
-    print(f"logo entfernt: {removed_logo}")
+    print(f"tracks removed: {tracks_before} (must be re-routed)")
+    print(f"logo removed: {removed_logo}")
 
 
     pcbnew.SaveBoard(args.dst, board)
-    print(f"dioden: {diodes}")
-    print(f"verschoben: {moved} Footprints ({len(missing)} ohne Ziel)")
+    print(f"diodes: {diodes}")
+    print(f"moved: {moved} footprints ({len(missing)} without target)")
     if missing:
-        print("  ohne Ziel:", missing)
+        print("  without target:", missing)
 
     if args.verify:
-        # Verifikation in einem SEPARATEN Prozess. Im selben Prozess liefert
-        # LoadBoard nach board.Remove() einen ungueltigen SWIG-Handle
-        # ("no attribute 'GetFootprints'") - die Pruefung fand dann gar
-        # nicht statt, was schlimmer ist als ein Absturz.
+        # Verification in a SEPARATE process. In the same process LoadBoard
+        # returns an invalid SWIG handle after board.Remove()
+        # ("no attribute 'GetFootprints'") - the check then did not happen at
+        # all, which is worse than a crash.
         import json
         import subprocess
         code = (
@@ -496,20 +500,20 @@ def main() -> None:
         r = subprocess.run([sys.executable, "-c", code, args.dst],
                            capture_output=True, text=True)
         if r.returncode != 0:
-            sys.exit(f"Verifikation fehlgeschlagen: {r.stderr[-400:]}")
+            sys.exit(f"verification failed: {r.stderr[-400:]}")
         after = {k: tuple(v) for k, v in
                  json.loads(r.stdout.strip().splitlines()[-1]).items()}
         before_t = {k: tuple(v) for k, v in before.items()}
-        # Das entfernte Logo ist absichtlich weg (Dekoration, kostet Flaeche).
+        # The removed logo is intentionally gone (decoration, costs area).
         before_t.pop("G***", None)
         changed = [k for k in before_t if before_t[k] != after.get(k)]
-        print(f"Netz-Snapshot: {len(before)} Footprints, "
-              f"{len(changed)} mit abweichender Pad-Zahl")
+        print(f"net snapshot: {len(before)} footprints, "
+              f"{len(changed)} with a differing pad count")
         if changed:
             for k in changed[:10]:
                 print(f"  {k}: {before[k]} -> {after.get(k)}")
-            sys.exit("ABBRUCH: Elektrik hat sich geaendert")
-        print("VERIFY OK: Pads/Netze unveraendert")
+            sys.exit("ABORT: the electrics changed")
+        print("VERIFY OK: pads/nets unchanged")
 
 
 if __name__ == "__main__":

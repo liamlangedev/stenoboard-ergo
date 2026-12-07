@@ -17,7 +17,7 @@ def find_port():
     import glob
     for p in glob.glob('/dev/ttyACM*'):
         return p
-    print("kein ttyACM* gefunden")
+    print("no ttyACM* found")
     sys.exit(1)
 
 port = find_port()

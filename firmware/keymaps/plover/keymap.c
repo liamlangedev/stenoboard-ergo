@@ -11,11 +11,10 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     *  `-------|FN | A | O |    | E | U | # |-----------'
     *          `----------------------------'
     *
-    * FN ist der Befehlsschluessel (STN_FN = Gemini-Slot 0). Er reist im
-    * selben Paket wie der Chord, ist aber keine Steno-Taste: Lapwing kennt
-    * ihn nicht, also kann kein Textstroke je ein Befehl werden. Die
-    * untere linke #-Taste entfaellt dafuer; # bleibt oben links und unten
-    * rechts erreichbar.
+    * FN is the command key (STN_FN = Gemini slot 0). It travels in the same
+    * packet as the chord but is not a steno key: Lapwing does not know it, so
+    * no text stroke can ever become a command. The lower-left # key is
+    * dropped for it; # stays reachable top-left and bottom-right.
     */
 
     [_PLOVER] = LAYOUT(

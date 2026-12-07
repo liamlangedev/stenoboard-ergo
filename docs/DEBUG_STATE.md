@@ -1,37 +1,39 @@
-# Stenoboard Ergo — Debug-Stand (Übergabe)
+# Stenoboard Ergo — debugging log
 
-Stand: 2026-10-18. Ziel: 28 Schalter (S1–S28) sollen als Tastatur erkannt werden.
-Status: **Hardware-Design und Firmware-Config sind verifiziert korrekt. Es wurde noch nie ein Tastendruck als Matrix-Event erkannt.**
+As of 2026-10-18. Goal: 28 switches (S1–S28) recognised as a keyboard.
+**Status: solved.** Hardware design and firmware config were verified correct from
+the start; the failure was one mechanical detail (§16). Kept because it documents
+every test that *cannot* prove anything — the expensive part of debugging a PCB.
 
 ---
 
-## 1. Physische Platine = verifizierte Designdatei (bewiesen)
+## 1. Physical board = verified design file (proven)
 
-Fertigung: JLCPCB-Order `13455143a_y5`, Gerber-Zip
-`/home/lilat320/Downloads/gerber_ergo_Y5.zip` (Gerber-Datum 2026-10-01).
+Fabrication: JLCPCB, gerber date 2026-10-01.
 
-Vergleich gegen `/home/lilat320/Projekte/stenoboard-ergo/keyboard/kicad/stenoboard_ergo.kicad_pcb`:
+Comparison against `keyboard/kicad/stenoboard_ergo.kicad_pcb`:
 
-| Layer | physisch | aktuell | gemeinsame Koordinaten |
+| Layer | physical | current file | identical coordinates |
 |---|---:|---:|---:|
-| Bohrlöcher (Excellon) | 246 | 246 | **246 / 246** |
+| Drill holes (Excellon) | 246 | 246 | **246 / 246** |
 | F.Cu | 297 | 297 | **297 / 297** |
 | B.Cu | 248 | 248 | **248 / 248** |
 | Edge.Cuts | 16 | 16 | **16 / 16** |
 
-Umriss: 236,5 × 87,1 mm in beiden. **Keine Revisionsdiskrepanz** — die Platine in der Hand
-entspricht exakt der Datei, deren Netzliste geprüft wurde. (Der Git-Commit der Höhenänderung
-ist vom 10.10., die Gerber vom 01.10. — Inhalt ist trotzdem identisch.)
+Outline 236.5 × 87.1 mm in both. **No revision mismatch** — the board in hand is
+exactly the file whose netlist was checked. (The git commit of the height change is
+from 10 Oct, the gerbers from 01 Oct — content is identical anyway.)
 
 ---
 
-## 2. Design-Netzliste (geparst aus der .kicad_pcb, nicht geraten)
+## 2. Design netlist (parsed from the `.kicad_pcb`, not guessed)
 
-MCU-Footprint: `U2 = "Library:RPi_PicoW_SMD_TH"` → **Raspberry Pi Pico W** (wichtig, siehe §6).
+MCU footprint: `U2 = "Library:RPi_PicoW_SMD_TH"` → **Raspberry Pi Pico W**
+(important, see §7).
 
-Pico-Pad → Matrix-Netz:
+Pico pad → matrix net:
 
-| Pad | Netz | QMK-Pin |
+| Pad | Net | QMK pin |
 |---:|---|---|
 | 2 | Column 0 | GP1 |
 | 4 | Column 1 | GP2 |
@@ -48,29 +50,31 @@ Pico-Pad → Matrix-Netz:
 | 32 | Column 9 | GP27 |
 | 34 | Column 10 | GP28 |
 
-Beispiel S1:
-```
-S1 Pad1 = Column 0
-S1 Pad2 = Net-(D1-A)      (Dioden-Anode)
-D1 Pad1 = Row 0           (Dioden-Kathode)
-D1 Pad2 = Net-(D1-A)
-```
-Also: `Column → Switch → Anode → Kathode → Row`.
-Dioden-Richtung passt zu **COL2ROW** (QMK treibt Row LOW, liest Columns mit Pull-Up;
-Stromfluss Column→Row = Anode→Kathode). **Elektrisch korrekt.**
+Example S1:
 
-Dioden liegen auf **F.Cu (Oberseite)**, 90° rotiert. S12/D12 analog (Row 1).
+```
+S1 pad1 = Column 0
+S1 pad2 = Net-(D1-A)      (diode anode)
+D1 pad1 = Row 0           (diode cathode)
+D1 pad2 = Net-(D1-A)
+```
 
-Weitere geprüfte Fakten:
-- `kicad-cli pcb drc --severity-error`: **0 Fehler, 0 unconnected pads**
-- Matrix-Netzprüfung: 28/28 Switches, 28/28 Dioden, 14/14 Pico-Matrix-Pins PASS
-- 28 Schalter-Footprints (`ScottoKeebs_Choc:Choc_V1_1.00u`, 5 Pads), 28 Dioden (`Diode_DO-35`)
+So: `column → switch → anode → cathode → row`. Diode direction matches
+**COL2ROW** (QMK drives the row LOW, reads the columns with pull-ups; current
+flows column→row = anode→cathode). **Electrically correct.**
+
+Diodes sit on **F.Cu (top)**, rotated 90°. S12/D12 analogous (row 1).
+
+More verified facts:
+- `kicad-cli pcb drc --severity-error`: **0 errors, 0 unconnected pads**
+- Matrix net check: 28/28 switches, 28/28 diodes, 14/14 Pico matrix pins PASS
+- 28 switch footprints (`ScottoKeebs_Choc:Choc_V1_1.00u`, 5 pads), 28 diodes (`Diode_DO-35`)
 
 ---
 
-## 3. Firmware-Config passt exakt zur Netzliste
+## 3. Firmware config matches the netlist exactly
 
-Datei: `/home/lilat320/qmk_firmware/keyboards/stenoboard/keyboard.json`
+File: `~/qmk_firmware/keyboards/stenoboard/keyboard.json`
 
 ```
 processor: RP2040
@@ -80,173 +84,152 @@ diode_direction: COL2ROW
 matrix_pins.cols: GP1 GP2 GP12 GP13 GP14 GP16 GP17 GP18 GP26 GP27 GP28
 matrix_pins.rows: GP4 GP9 GP15
 usb: vid 0xFEED pid 0x0000
-layout: 28 Keys, Matrix 3×11
+layout: 28 keys, matrix 3x11
 ```
-Alle 14 Pin-Zuordnungen stimmen mit der Pad→Netz-Tabelle in §2 überein.
 
-Bekannte Config-Mängel (vermutlich nicht ursächlich, aber saubermachen):
-- `config.h` enthält `FORCE_NKRO` — in dieser QMK-Version **ungültig**, muss
-  `host.default.nkro` in keyboard.json sein.
-- `rules.mk` überschreibt `BOARD` aus keyboard.json (QMK-Warnung).
-- `joystick` wurde von mir auf `false` gesetzt (Backup: `keyboard.json.bak`), weil der
-  Joystick-Treiber einen ADC-/mcuconf-Buildfehler erzeugt.
-- Doppelte Feature-Definitionen in keyboard.json und rules.mk (nkro, console, steno).
-- `STENO_ENABLE` + `STENO_PROTOCOL = geminipr` + `VIRSTER_ENABLE` sind aktiv, obwohl für
-  diesen Test irrelevant. Für Diagnose besser abschalten.
+All 14 pin assignments match the pad→net table in §2.
+
+Known config flaws (probably not causal, but worth cleaning up):
+- `config.h` contains `FORCE_NKRO` — **invalid** in this QMK version, has to be
+  `host.default.nkro` in keyboard.json.
+- `rules.mk` overrides `BOARD` from keyboard.json (QMK warning).
+- `joystick` was set to `false` (backup: `keyboard.json.bak`) because the joystick
+  driver produced an ADC/mcuconf build error.
+- Duplicate feature definitions in keyboard.json and rules.mk (nkro, console, steno).
+- `STENO_ENABLE` + `STENO_PROTOCOL = geminipr` + `VIRTSER_ENABLE` were active although
+  irrelevant for this test. Better switched off for diagnostics.
 
 ---
 
-## 4. Messungen des Nutzers (ground truth)
+## 4. User measurements (ground truth)
 
-Multimeter, Durchgangsmodus, Board stromlos:
+Multimeter, continuity mode, board unpowered:
 
-| Messung | Ergebnis |
+| Measurement | Result |
 |---|---|
-| S1 Pad1 → Pico Pad 2 (GP1) | Durchgang ✓ |
-| S1 Pad2 → D1 Pad2 (Anode) | Durchgang ✓ |
-| D1 Pad1 (Kathode) → Pico Pad 6 (GP4) | Durchgang ✓ |
-| Diode D1 vorwärts (oben→unten) | 659 |
-| Diode D1 rückwärts | OL |
+| S1 pad1 → Pico pad 2 (GP1) | continuity ✓ |
+| S1 pad2 → D1 pad2 (anode) | continuity ✓ |
+| D1 pad1 (cathode) → Pico pad 6 (GP4) | continuity ✓ |
+| Diode D1 forward (top→bottom) | 659 |
+| Diode D1 reverse | OL |
 
-→ Anode oben (Switch-Seite), Kathode unten (Row-Seite). Konsistent mit §2.
+→ Anode on top (switch side), cathode at the bottom (row side). Consistent with §2.
 
-**Einschränkung:** Diese Durchgangsmessungen prüfen die Kupferbahn auf der Platine.
-Sie beweisen **nicht**, dass der Metallstift des Pico-Moduls in den Löchern verlötet ist —
-die Löcher sind auch ohne Pico durchkontaktiert und leiten.
-
----
-
-## 5. USB / Host-Seite funktioniert
-
-- BOOTSEL: `2e8a:0003`, Mount `/dev/sda1` Label `RPI-RP2` → `/run/media/lilat320/RPI-RP2`
-- Firmware läuft als `feed:0000 stenoboard stenoboard`
-- HID-Interfaces binden sauber:
-  - `event4` = Keyboard, `event6` = Mouse, `event7` = System Control,
-    `event8` = Consumer Control, `event9` = Keyboard
-- **HID-Ausgabe ist bewiesen funktionsfähig**: ein Test-Keymap hat Buchstabenpaare
-  getippt, die beim Host ankamen.
-- CDC-Interface `/dev/ttyACM0` erscheint (console-Interface).
+**Limitation:** these continuity checks test the copper trace on the PCB. They do
+**not** prove that the metal pin of the Pico module is soldered into the holes —
+plated through-holes conduct even without a Pico.
 
 ---
 
-## 6. Was NICHT funktioniert
+## 5. USB / host side works
 
-**Kein einziger Tastendruck wurde je als Matrix-Event erkannt.** Nicht über
-`matrix_test` (`S<n> DOWN`), nicht über rohe Matrix-Dumps, nicht über HID-Buchstaben.
-
----
-
-## 7. UNGÜLTIGE Tests — nicht wiederholen
-
-1. **LED auf GP25.** Der Footprint ist `RPi_PicoW_SMD_TH` → **Pico W**. Beim Pico W hängt
-   die LED am CYW43 (`WL_GPIO0`), **GP25 ist nicht die LED**. Alle LED-basierten
-   Diagnosen (Blinkcodes, Dauerlicht) sind wertlos. Nutzer bestätigt: „ich sehe nix blinken“.
-2. **Passiver GPIO-Reader.** Alle Pins als `INPUT_PULLUP` und nur lesen: methodisch
-   unmöglich, ein Tastendruck kann nichts ändern, weil kein Pin auf LOW zieht.
-3. **Pair-Scanner mit 150 µs Settle und `tap_code` im Scan-Loop.** Ergebnis war ein dichtes
-   Falsch-Positiv-Netz zwischen GP1..GP22, GP26/27/28 fehlten völlig, und die per
-   Multimeter bestätigte Verbindung GP1↔GP4 wurde **nicht** gefunden.
-   Ursache: `tap_code` blockiert im Scan-Loop, während der Treiber-Pin LOW bleibt → alle
-   folgenden Messungen desselben Durchlaufs verfälscht; dazu zu kurze Settle-Zeit.
-   **Das Ergebnis ist ein Artefakt des Scanners, keine Aussage über die Platine.**
-4. **`qmk console` / `uprintf`.** Verbindet sich, liefert aber keine Ausgabe. Nicht als
-   Beweis verwenden (weder positiv noch negativ).
+- BOOTSEL: `2e8a:0003`, mount `/dev/sda1`, label `RPI-RP2`
+- Firmware runs as `feed:0000 stenoboard stenoboard`
+- HID interfaces bind cleanly: `event4` = keyboard, `event6` = mouse,
+  `event7` = system control, `event8` = consumer control, `event9` = keyboard
+- **HID output is proven**: a test keymap typed letter pairs that arrived on the host
+- CDC interface `/dev/ttyACM0` appears (console interface)
 
 ---
 
-## 8. Umgebung
+## 6. What did not work
+
+**Not a single keypress was ever seen as a matrix event.** Not via `matrix_test`
+(`S<n> DOWN`), not via raw matrix dumps, not via HID letters.
+
+---
+
+## 7. Invalid tests — do not repeat
+
+1. **LED on GP25.** The footprint is `RPi_PicoW_SMD_TH` → **Pico W**. On the Pico W
+   the LED hangs off the CYW43 (`WL_GPIO0`), **GP25 is not the LED**. Every
+   LED-based diagnosis (blink codes, steady light) is worthless. User confirms:
+   "I don't see anything blinking".
+2. **Passive GPIO reader.** All pins as `INPUT_PULLUP`, read only: methodically
+   impossible — a keypress cannot change anything because no pin pulls LOW.
+3. **Pair scanner with 150 µs settle and `tap_code` inside the scan loop.** Result was
+   a dense false-positive net between GP1..22, GP26/27/28 were missing entirely, and
+   the GP1↔GP4 connection confirmed by multimeter was **not** found. Cause: `tap_code`
+   blocks in the scan loop while the driver pin stays LOW → every later measurement of
+   the same pass is corrupted; plus a settle time that was far too short.
+   **That result is an artefact of the scanner, not a statement about the PCB.**
+4. **`qmk console` / `uprintf`.** Connects but produces no output. Not usable as proof
+   (neither positive nor negative).
+
+---
+
+## 8. Environment
 
 ```
-QMK:      /home/lilat320/qmk_firmware   (commit 180f394b, 2026-10-16)
-Toolchain:/home/lilat320/.local/arm-none-eabi/usr/bin   (aus RPM entpackt, kein root)
-Keyboard: /home/lilat320/qmk_firmware/keyboards/stenoboard/
-Keymaps:  matrix_test, pin_scan, plover
-Projekt:  /home/lilat320/Projekte/stenoboard-ergo/
+QMK:      ~/qmk_firmware   (commit 180f394b, 2026-10-16)
+toolchain: ~/.local/arm-none-eabi/usr/bin   (unpacked from RPM, no root)
+keyboard: ~/qmk_firmware/keyboards/stenoboard/
+keymaps:  matrix_test, pin_scan, plover
+project:  ~/Projects/stenoboard-ergo/
 ```
 
 Build:
+
 ```bash
 cd ~/qmk_firmware
 PATH="$HOME/.local/arm-none-eabi/usr/bin:$PATH" make stenoboard:<keymap>
 ```
-Flashen:
+
+Flash:
+
 ```bash
-# BOOTSEL: USB abziehen, BOOTSEL halten, einstecken
+# BOOTSEL: unplug USB, hold BOOTSEL, plug in
 udisksctl mount -b /dev/sda1
-cp ~/qmk_firmware/.build/stenoboard_<keymap>.uf2 /run/media/lilat320/RPI-RP2/
+cp ~/qmk_firmware/.build/stenoboard_<keymap>.uf2 /run/media/$USER/RPI-RP2/
 ```
-Hinweise: Mount muss ggf. mehrfach versucht werden; `cp` erst wenn das Verzeichnis
-existiert. UF2-Datei muss ins Root des Mounts.
+
+Notes: the mount sometimes needs several attempts; `cp` only once the directory
+exists. The UF2 has to go to the root of the mount.
 
 ---
 
-## 9. Empfohlener systematischer Plan
+## 9. Systematic plan that was followed
 
-**Schritt 1 — Bare-Metal-Test ohne QMK (höchste Priorität).**
-Eigene Pico-SDK-Firmware, Ausgabe über USB-CDC `stdio` (nicht QMK-Console).
-Damit fallen alle QMK- und Console-Rätsel weg.
-```
-für jede Row r in {GP4, GP9, GP15}:
-    Row-Pin als OUTPUT, LOW
-    warten 1000 µs
-    für jede Column c in {GP1,GP2,GP12,GP13,GP14,GP16,GP17,GP18,GP26,GP27,GP28}:
-        Column-Pin als INPUT_PULLUP (vorher gesetzt, 1000 µs Settle)
-        Wert lesen und ausgeben
-    Row-Pin zurück auf INPUT_PULLUP
-```
-Erwartung bei gedrücktem S1: Row 0 / Column 0 = LOW.
-Wichtig: **keine** Tastatur-Ausgaben im Messpfad, nur serielle Ausgabe.
-
-**Schritt 2 — Spannungsmessung im laufenden Betrieb (stärkster Test mit Multimeter).**
-Board mit Firmware bestromt, Multimeter DC gegen GND:
-- Row 0 (GP4) muss im Scan-Muster zyklisch auf ~0 V gehen
-- Column 0 (GP1) liegt auf ~3,3 V und fällt bei gedrücktem S1 auf ~0,6–1,5 V
-Damit sieht man direkt, ob der Pico die Pins überhaupt treibt und ob der Schalter wirkt.
-(Nicht Durchgangsmodus — der sagt bei bestromter Schaltung nichts.)
-
-**Schritt 3 — Lötstellen-Kontakt Pico ↔ Platine klären.**
-Bisher sind nur die drei Wege von S1 auf der Platine bestätigt.
-Zu prüfen:
-- Sind alle 14 Matrix-Pins verlötet? (Nutzer sagte zuerst „nur 6“, später „S1 läuft alles“)
-- Ist der Pico **direkt verlötet** oder steckt er in **Buchsenleisten / Sockel**?
-  Buchsenkontakt ist eine häufige Ursache für genau dieses Fehlerbild.
-- Messung direkt am **Metallstift des Pico-Moduls** (nicht am Platinenloch) gegen S1-Pad.
-
-**Schritt 4 — Schalter an S1.**
-Ist an S1 ein Choc-Schalter gesteckt? Der Footprint `Choc_V1_1.00u` hat 5 Pads
-(2 Schalter + 3 Montage). Bei Hotswap-Sockeln sind schlechte Kontakte häufig.
-
-**Schritt 5 — erst danach Firmware weitertreiben.**
-Wenn Schritt 1 einen sauberen Rohwert liefert, ist die Matrix bestätigt und der Fehler
-liegt in der QMK-Konfiguration. Wenn Schritt 1 nichts liefert, ist es Hardware.
+1. **Bare-metal test without QMK** (highest priority): own Pico-SDK firmware, output
+   via USB-CDC `stdio` (not the QMK console), no keyboard output in the measurement
+   path.
+2. **Voltage measurement while running** (strongest multimeter test): row 0 (GP4) has
+   to cycle to ~0 V, column 0 (GP1) sits at ~3.3 V and drops to ~0.6–1.5 V when S1 is
+   pressed. (Not continuity mode — that says nothing on a powered circuit.)
+3. **Clarify the Pico ↔ PCB solder joints.** Check the metal pin of the Pico module,
+   not the plated hole. Directly soldered or in a socket? A socket contact is a
+   frequent cause of exactly this failure mode.
+4. **Switch on S1.** Is a Choc switch actually seated? Hotswap contacts are a common
+   culprit.
+5. **Only then continue with firmware.**
 
 ---
 
-## 10. Offene Fragen an den Nutzer
+## 10. Open questions that remained (all answered in §16)
 
-1. Sind alle 14 Pico-Matrix-Pins verlötet, oder nur ein Teil?
-2. Pico direkt verlötet oder in Buchsenleisten/Sockel gesteckt?
-3. Ist an S1 ein Schalter installiert und sitzt er fest?
-4. Ist es ein **Pico W** oder ein normaler Pico? (Footprint sagt Pico W)
-
----
-
-## 11. Was bereits ausgeschlossen ist
-
-- Falsche Diodenrichtung (elektrisch gemessen und gegen COL2ROW geprüft)
-- Falsche Pin-Zuordnung in der Firmware (14/14 gegen Netzliste geprüft)
-- Fehler im PCB-Design (DRC 0 Fehler, 0 unconnected, Netztopologie 28/28 PASS)
-- Abweichende Platinenrevision (246/246 Bohrungen, alle Kupferkoordinaten identisch)
-- USB-/HID-Defekt (HID-Interfaces binden, Ausgabe nachweislich angekommen)
+1. Are all 14 Pico matrix pins soldered, or only some?
+2. Pico soldered directly, or in sockets/headers?
+3. Is a switch installed in S1, and is it seated?
+4. Is it a **Pico W** or a normal Pico? (Footprint says Pico W)
 
 ---
 
-## 12. Nachtrag 2026-10-18, ~07:33 — Heartbeat bewiesen
+## 11. Already ruled out before the decisive test
 
-Firmware `stenoboard_diag` (eigener GPIO-Scan, `CUSTOM_MATRIX=lite`, an QMKs
-`matrix.c` vorbei) getippt 2 s nach Boot selbstständig drei Tasten.
+- Wrong diode direction (measured electrically and checked against COL2ROW)
+- Wrong pin assignment in the firmware (14/14 checked against the netlist)
+- PCB design error (DRC 0 errors, 0 unconnected, net topology 28/28 PASS)
+- Different board revision (246/246 drill hits, all copper coordinates identical)
+- USB/HID defect (HID interfaces bind, output provably arrived)
 
-Gemessen auf dem Host (`/dev/input/by-id/*stenoboard*-event-kbd`):
+---
+
+## 12. 2026-10-18, ~07:33 — heartbeat proven
+
+Firmware `stenoboard_diag` (own GPIO scan, `CUSTOM_MATRIX=lite`, bypassing QMK's
+`matrix.c`) typed three keys by itself 2 s after boot.
+
+Measured on the host (`/dev/input/by-id/*stenoboard*-event-kbd`):
 
 ```
 07:32:58 KEY KEY_0     value=1   raw 00 00 27 00 00 00 00 00
@@ -254,201 +237,170 @@ Gemessen auf dem Host (`/dev/input/by-id/*stenoboard*-event-kbd`):
 07:33:00 KEY KEY_ESC   value=1   raw 00 00 29 00 00 00 00 00
 ```
 
-Damit bewiesen: USB-Enumeration, HID-Report-Deskriptor, Keymap, Main-Loop,
-Debounce und der komplette QMK-Stack funktionieren. (`KC_0+1` = `KC_ENTER`,
-`KC_0+2` = `KC_ESCAPE`, daher die Codes 0x27/0x28/0x29.)
+This proves: USB enumeration, HID report descriptor, keymap, main loop, debounce and
+the whole QMK stack work. (`KC_0+1` = `KC_ENTER`, `KC_0+2` = `KC_ESCAPE`, hence the
+codes 0x27/0x28/0x29.)
 
-**Nicht** bewiesen: die Matrix. S1 erzeugte unter `steno`, `matrix_test` und
-`diag` je kein einziges Event.
-
-## 13. Verbleibende Ursache und entscheidender Test
-
-Übrig sind nur zwei mechanische Ursachen:
-
-1. Der Pico-Pin ist nicht (oder kalt) verlötet / sitzt in einer Buchsenleiste.
-2. An S1 ist kein Choc-Schalter gesteckt, oder der Hotswap-Kontakt hat keinen Schluss.
-
-Der Multimeter-Durchgangstest aus Abschnitt 11 beweist nur die Kupferbahn der
-Platine — die durchkontaktierten Löcher leiten auch ohne Pico.
-
-**Entscheidender Test (10 s, ohne Löten):** Bei gestecktem/bestromtem Pico die
-beiden Pico-Pins **GP4 und GP1 direkt mit einer Pinzette kurzschließen**
-(Schalter und Diode werden dabei vollständig umgangen).
-
-- Es erscheint ein `a` → Pins sind verbunden; Fehler liegt in Schalter/Diode/Hotswap.
-- Es erscheint nichts → Pico-Pin nicht verbunden (Lötstelle oder Buchsenleiste).
-
-Gegenprobe mit dem Multimeter im bestromten Zustand (nicht Durchgang):
-GP4 muss im Scan zyklisch auf ~0 V gehen, GP1 bei gedrücktem S1 von 3,3 V auf
-~0,6–1,5 V fallen.
-
-## 14. Nutzbare Firmware
-
-`keymaps/steno` — 28 Tasten, keine Joystick-/Steno-/Console-Ausgabe:
-
-```
-Reihe 0: a b c d e   f g h i j k
-Reihe 1: l m n o p   q r s t u v
-Reihe 2:       w x y   z 1 2
-```
-
-Build: `qmk compile -kb stenoboard -km steno` (Toolchain: ARM GNU 13.3.rel1
-in `~/.local/opt/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin`).
+**Not** proven: the matrix. S1 produced not a single event under `steno`,
+`matrix_test` or `diag`.
 
 ---
 
-## 15. Abschluss-Diagnose 2026-10-18, 07:47 — Hardware, nicht Firmware
+## 13. Remaining cause and decisive test
 
-Testaufbau: `keymaps/diag4`, eigener GPIO-Scan ohne QMK-`matrix.c`, **beide
-Diodenpolaritäten** (COL2ROW *und* ROW2COL), alle 3 Reihen × 11 Spalten.
+Only two mechanical causes are left:
 
-Nachweis, dass der Test gültig war:
+1. The Pico pin is not soldered (or cold) / sits in a header without contact.
+2. No Choc switch is seated on S1, or the hotswap contact does not close.
+
+The continuity test in §11 only proves the PCB copper — the plated through-holes
+conduct even without a Pico.
+
+**Decisive test (10 s, no soldering):** with the Pico seated and powered, short the
+two Pico pins **GP4 and GP1 directly with tweezers** (switch and diode fully
+bypassed).
+
+- An `a` appears → the pins are connected; the fault is the switch/diode/hotswap.
+- Nothing appears → the Pico pin is not connected (solder joint or header).
+
+Cross-check with the multimeter while powered (not continuity): GP4 has to cycle to
+~0 V, GP1 has to drop from 3.3 V to ~0.6–1.5 V when S1 is pressed.
+
+---
+
+## 14. Firmware that works
+
+`keymaps/steno` — 28 keys, no joystick/steno/console output:
 
 ```
-07:47:00 KEY F13  raw=0000680000000000   <- Boot-Marker der Firmware
+row 0: a b c d e   f g h i j k
+row 1: l m n o p   q r s t u v
+row 2:       w x y   z 1 2
+```
+
+Build: `qmk compile -kb stenoboard -km steno` (toolchain: ARM GNU 13.3.rel1 in
+`~/.local/opt/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin`).
+
+---
+
+## 15. Final diagnosis 2026-10-18, 07:47 — hardware, not firmware
+
+Test setup: `keymaps/diag4`, own GPIO scan without QMK `matrix.c`, **both diode
+polarities** (COL2ROW *and* ROW2COL), all 3 rows × 11 columns.
+
+Proof that the test was valid:
+
+```
+07:47:00 KEY F13  raw=0000680000000000   <- boot marker of the firmware
 07:47:00 KEY F14  raw=0000690000000000
 07:47:01 KEY F15  raw=00006a0000000000
 ```
 
-Danach S1 gedrückt → **kein einziges Event**.
+Then S1 pressed → **not a single event**.
 
-Damit ausgeschlossen:
+Ruled out by this:
 
-| Ursache | Warum ausgeschlossen |
+| Cause | Why ruled out |
 |---|---|
-| Firmware / QMK-Config | Scan läuft direkt auf GPIO, ohne `matrix.c` |
-| USB / HID | F13–F15 kamen auf dem Host an |
-| Keymap / Main-Loop | Marker wurde getippt |
-| Diodenrichtung | beide Polaritäten gescannt |
-| Pin-Zuordnung Reihen/Spalten | alle 33 Kombinationen gescannt |
-| Kurzschluss auf GND/VCC | hätte Dauerfeuer erzeugt, trat nicht auf |
+| Firmware / QMK config | scan runs directly on GPIO, without `matrix.c` |
+| USB / HID | F13–F15 arrived on the host |
+| Keymap / main loop | the marker was typed |
+| Diode direction | both polarities scanned |
+| Row/column pin assignment | all 33 combinations scanned |
+| Short to GND/VCC | would have produced permanent keypresses, did not |
 
-**Verbleibende Ursache: keine elektrische Verbindung zwischen Pico-Pins und
-Platine.** Entweder sind die Pins nicht verlötet, sitzen in Buchsenleisten ohne
-Kontakt, oder es ist kein Schalter in S1 gesteckt.
+**Remaining cause: no electrical connection between Pico pins and PCB.**
 
-### Entscheidender Test (Multimeter, 30 s)
+### Decisive test (multimeter, 30 s)
 
-Durchgang messen zwischen **Pico-Metallstift GP1 (Pin 2)** und dem
-**Platinen-Pad/Lötauge direkt daneben** (bzw. dem S1-Pad).
+Continuity between the **Pico metal pin GP1 (pin 2)** and the **PCB pad/eyelet right
+next to it** (or the S1 pad).
 
-- Piept → Pico ist verbunden, Fehler liegt am Schalter/Hotswap-Kontakt.
-- Piept nicht → Lötstelle/Buchsenleiste. Das ist der Fehler.
+- Beeps → the Pico is connected, the fault is the switch/hotswap contact.
+- Does not beep → solder joint/header. That is the fault.
 
-Dasselbe für **GP4 (Pin 6)**.
-
-### Nutzbare Firmware liegt bereit
-
-`keymaps/steno` (28 Tasten, `a…v`, `w x y z 1 2`) ist gebaut als
-`~/qmk_firmware/stenoboard.uf2` und flasht in einem Schritt, sobald die
-Verbindung steht.
+Same for **GP4 (pin 6)**.
 
 ---
 
-## 16. GELÖST 2026-10-18, 10:20 — Board ist Tastatur
+## 16. SOLVED 2026-10-18, 10:20 — the board is a keyboard
 
-**Ursache: der Pico war nicht mit der Platine verbunden.** Nach dem Verlöten der
-14 Matrix-Pins funktioniert das Board als HID-Tastatur.
+**Cause: the Pico was not connected to the PCB.** After soldering the 14 matrix pins
+the board works as an HID keyboard.
 
-### Nachweis
-
-Firmware `keymaps/steno` geflasht, Gerät enumeriert als
-`feed:0000 stenoboard stenoboard`. Der Nutzer hat auf dem Board getippt; die GUI
-(`tools/steno_keys.py`, Port 8766) protokollierte echte Matrix-Events:
+Firmware `keymaps/steno` flashed, device enumerates as `feed:0000 stenoboard
+stenoboard`. The user typed on the board; the GUI (`tools/steno_keys.py`, port 8766)
+logged real matrix events:
 
 ```
 10:20:52 down 1   (S1  -> a)
 10:20:52 down 12  (S12 -> l)
 ```
 
-99 Tastendrücke, davon S1 ×49 und S12 ×50 — die Ausgabe erschien als Text im
-Chat. Damit ist die komplette Kette bewiesen:
-Schalter → Diode → GPIO → QMK → USB-HID → Host.
+99 keypresses, S1 ×49 and S12 ×50 — the output appeared as text in the chat. The whole
+chain is proven: switch → diode → GPIO → QMK → USB HID → host.
 
-### Ergebnis: 27 von 28 Tasten
+### Result: 27 of 28 keys
 
-Fehlt: **S8** (Taste `H`). Alle anderen 27 wurden einzeln bestätigt.
-
-S8 liegt laut Netzliste an `Column 7 (GP18) — S8 — D8 — Row 0 (GP4)`.
-Spalte 7 und Reihe 0 sind durch S19/S28 bzw. S1–S7/S9–S11 bewiesen in Ordnung.
-Der Fehler ist also lokal: Schalter S8, Diode D8, oder eine der beiden Lötstellen.
-
-Nächster Schritt dort: Schalterpins von S8 mit Pinzette überbrücken.
-Kommt `H` → Schalter/Hotswap defekt. Kommt nichts → D8 oder Lötstelle.
-
-### Nutzbare Firmware
-
-`keymaps/steno` — 28 Tasten, keine Joystick-/Steno-/Console-Ausgabe:
-
-```
-Reihe 0 (S1–S11):  a b c d e    f g h i j k
-Reihe 1 (S12–S22): l m n o p    q r s t u v
-Reihe 2 (S23–S28):       w x y    z 1 2
-```
-
-### Werkzeuge
-
-| Datei | Zweck |
-|---|---|
-| `tools/steno_keys.py` | Live-GUI, 28 Tasten, Port 8766 |
-| `tools/steno_live.py` | Pin-Durchgangsprüfer-GUI, Port 8765 |
-| `keymaps/steno` | produktive Firmware |
+Missing: **S8** (key `H`). Per the netlist S8 is on
+`Column 7 (GP18) — S8 — D8 — Row 0 (GP4)`. Column 7 and row 0 are proven healthy by
+S19/S28 and S1–S7/S9–S11. So the fault is local: switch S8, diode D8, or one of the
+two solder joints.
 
 ---
 
-## 17. Endstand 2026-10-18, 11:31 — 28/28, Board fertig
+## 17. End state 2026-10-18, 11:31 — 28/28, board finished
 
-Nach dem Verlöten der 14 Matrix-Pins und erneutem Einsetzen des Pico:
-**27 von 28 Tasten funktionieren.** Einzige Ausnahme: **S8** (Taste `H`).
+After soldering the 14 matrix pins and reseating the Pico: **27 of 28 keys work.**
+Only S8 (key `H`) failed.
 
-### S8 — Schalter defekt, elektrisch bewiesen
+### S8 — switch defective, proven electrically
 
-| Test | Ergebnis | Schluss |
+| Test | Result | Conclusion |
 |---|---|---|
-| S8 Pad 2 → D8 → Row 0 | Durchgang ok | Leiterbahn + Diode gesund |
-| Schalterpins von S8 überbrückt | `H` kommt an | Kupferweg komplett gesund |
-| Schalter S8 gedrückt | nichts | Kontakt im Schalter schließt nicht |
+| S8 pad 2 → D8 → row 0 | continuity ok | trace + diode healthy |
+| S8 switch pins bridged | `H` arrives | the whole copper path is healthy |
+| S8 switch pressed | nothing | contact inside the switch does not close |
 
-**Ursache: an der falschen Stelle gebrückt.** Der S8-Footprint hat fünf
-Löcher, aber nur zwei leiten:
+**Cause: bridged at the wrong place.** The S8 footprint has five holes, only two
+conduct:
 
-| Loch | Lage (rel. S8) | Netz |
+| Hole | Position (rel. S8) | Net |
 |---|---|---|
-| Pad 1 | (0, −5,9) | Column 7 |
-| Pad 2 | (5, −3,8) | D8-Anode |
-| Leg ×3 | (−5,5,0) (0,0) (5,5,0) | kein Kupfer (np_thru_hole) |
+| pad 1 | (0, −5.9) | Column 7 |
+| pad 2 | (5, −3.8) | D8 anode |
+| leg ×3 | (−5.5,0) (0,0) (5.5,0) | no copper (np_thru_hole) |
 
-Die drei Legs in der waagerechten Reihe sind nicht-metallisierte
-Plastikbeine. Wer dort brückt, überbrückt nichts. Nach dem Brücken von
-**Pad 1 auf die D8-Anode** (der Weg, der schon funktionierte) kam `H` an:
-S8 registriert, 28/28.
+The three legs in the horizontal row are non-plated plastic legs. Bridging there
+bridges nothing. After bridging **pad 1 to the D8 anode** (the path that already
+worked) `H` arrived: S8 registers, 28/28.
 
-### Zwei Fehlspuren, beide widerlegt
+### Two false leads, both refuted
 
-**„a" und „l" gleichzeitig (46×) am 10:33 und 10:52.**
-Beide teilen `Column 0 = GP1`. Sah nach Masseschluss aus, war aber keiner:
-Die `stuck`-Firmware liest alle 26 GPIOs mit Pull-up und **keinen** LOW —
-im Ruhezustand ist die Platine elektrisch sauber. Kein fester Kurzschluss.
+**"a" and "l" at the same time (46×) at 10:33 and 10:52.**
+Both share `Column 0 = GP1`. Looked like a short to ground, but was none: the `stuck`
+firmware reads all 26 GPIOs with pull-up and finds **no** LOW — the board is
+electrically clean at rest. No permanent short.
 
-**Diodentest von GND nach GP0/GP1.** Zeigt bei *jedem* GPIO in einer Richtung
-Durchgang — das ist die interne ESD-Diode des RP2040, keine Lötbrücke.
-Der Test kann eine Brücke grundsätzlich nicht nachweisen.
+**Diode test from GND to GP0/GP1.** Shows continuity in one direction for *every*
+GPIO — that is the internal ESD diode of the RP2040, not a solder bridge. This test
+can never prove a bridge.
 
-**Konsequenz:** Massefehler nur mit der `stuck`-Firmware suchen, nicht mit dem
-Diodentest des Multimeters.
+**Consequence:** search for ground faults with the `stuck` firmware, not with the
+multimeter's diode test.
 
-### Wichtiger Platinen-Befund
+### Important board finding
 
-Alle GND-Pads des Pico tragen den Netznamen `unconnected-(U2-GND-PadX)`.
-Es gibt **kein GND-Kupfer** auf dem Board — die Matrix läuft ausschließlich
-über GPIOs (GPIO → Diode → Schalter → GPIO). Ein Masseschluss kann daher nur
-direkt zwischen zwei Pico-Stiften entstehen, nicht über die Platine.
+All GND pads of the Pico carry the net name `unconnected-(U2-GND-PadX)`.
+There is **no GND copper** on the board — the matrix runs exclusively over GPIOs
+(GPIO → diode → switch → GPIO). A ground fault can therefore only occur directly
+between two Pico pins, never through the board.
 
-### Werkzeuge (bleiben im Repo)
+### Tools (kept in the repo)
 
-| Datei | Zweck |
+| File | Purpose |
 |---|---|
-| `keymaps/steno` | produktive Firmware, 28 Tasten |
-| `keymaps/stuck` | findet GPIOs mit Masseschluss, ohne Multimeter |
-| `tools/steno_keys.py` | Live-GUI 28 Tasten, Port 8766, versteht Boot- **und** NKRO-Reports |
-| `tools/steno_live.py` | Pin-/Selbsttest-GUI, Port 8765 |
+| `keymaps/steno` | production firmware, 28 keys |
+| `keymaps/stuck` | finds GPIOs shorted to ground, no multimeter needed |
+| `tools/steno_keys.py` | live GUI, 28 keys, port 8766, understands boot and NKRO reports |
+| `tools/steno_live.py` | pin/self-test GUI, port 8765 |
