@@ -41,7 +41,7 @@ The two main rows are 18 mm apart. Trimming the outline around the thumb keys br
 ## The prototype
 
 <p align="center">
-  <img src="docs/prototype.webp" width="420" alt="The taped-up prototype next to a bare PCB, with an “it works” sticker."><br>
+  <img src="docs/it-works.jpg" width="420" alt="The taped-up prototype below a bare PCB, with an “it works” sticker."><br>
   <sub>dont mind the aesthetic assembly</sub>
 </p>
 
