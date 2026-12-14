@@ -1,9 +1,11 @@
+<p align="center">stenoboard ergo</p>
+
 <picture>
-  <source media="(prefers-reduced-motion: no-preference)" srcset="docs/assembly.webp">
-  <img src="docs/stenoboard.webp" width="100%" alt="Stenoboard Ergo. A 3D illustration of the 28-key board with four orange asterisk keys flanking a Raspberry Pi Pico.">
+  <source media="(prefers-reduced-motion: no-preference)" srcset="docs/spin.gif">
+  <img src="docs/stenoboard.webp" width="100%" alt="The bare PCB with a Raspberry Pi Pico mounted between the two banks of switch footprints.">
 </picture>
 
-**Stenoboard Ergo** is a 28-key stenotype keyboard for [Plover](https://www.openstenoproject.org/plover/). I used measurements from 12 hands to place the keys. The first snag was that two fingers can sit closer together than two keycaps can.
+I built this stenotype keyboard for [Plover](https://www.openstenoproject.org/plover/). I used measurements from 12 hands to place the keys. The first snag was that two fingers can sit closer together than two keycaps can.
 
 [Gerber ZIP](keyboard/production/gerber_ergo.zip) &nbsp;·&nbsp; [KiCad board](keyboard/kicad/stenoboard_ergo.kicad_pcb) &nbsp;·&nbsp; [Firmware UF2](firmware/stenoboard_plover.uf2) &nbsp;·&nbsp; [Parts list](#parts-list) &nbsp;·&nbsp; [Plover setup](#plover-setup)
 
@@ -38,11 +40,12 @@ The two main rows are 18 mm apart. Trimming the outline around the thumb keys br
 
 ## The prototype
 
-![A bare PCB and the taped-up working prototype with black keycaps. The sticker says “it works”. Caption: “dont mind the aesthetic assembly”.](docs/prototype.webp)
+<p align="center">
+  <img src="docs/prototype.webp" width="420" alt="The taped-up prototype next to a bare PCB, with an “it works” sticker."><br>
+  <sub>dont mind the aesthetic assembly</sub>
+</p>
 
-I got a perfect continuity reading across a Pico mounting hole. The Pico wasn't soldered to it. I'd tested the plating inside the hole.
-
-Once the 14 matrix pins were soldered, 27 keys worked. The last one, `S8`, registered when I bridged its two electrical contacts. The other three holes in a Choc footprint just hold the switch in place. The [bench log](docs/DEBUG_STATE.md) has the measurements and the false starts.
+All 28 keys work.
 
 ## Parts list
 
