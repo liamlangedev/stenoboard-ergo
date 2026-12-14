@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1220 490" width="1220" height="490" role="img" aria-labelledby="title desc">
+  <title id="title">Stenoboard Ergo · Plover keymap</title>
+  <desc id="desc">The KAT stroke uses S13 (K), S24 (A) and S10 (right T). The small labels match the switch numbers on the PCB.</desc>
+  <defs>
+    <style>
+      text { font: bold 32px Helvetica, Arial, sans-serif; fill: #f7f4ec; text-anchor: middle; }
+      .id { font: 16px 'Courier New', monospace; fill: #b7b5af; }
+      .cap { fill: #343436; stroke: #666663; stroke-width: 1.4; }
+      .down .cap { fill: #ff6b20; stroke: #ff8e52; }
+      .down text { fill: #19191a; }
+    </style>
+    <pattern id="pins" width="14" height="11.89" patternUnits="userSpaceOnUse" y="64.1">
+      <rect width="14" height="7" y="2.5" fill="#565558"/>
+      <circle cx="7" cy="6" r="2.4" fill="#222224"/>
+    </pattern>
+    <g id="star" stroke="#f7f4ec" stroke-width="5">
+      <path d="M-14 0H14 M0 -14V14 M-10 -10L10 10M-10 10L10 -10"/>
+    </g>
+  </defs>
+  <rect width="1220" height="490" fill="#1c1c1e"/>
+  <path d="M72.5 39.8H1147.6L1163.4 55.6V307.9L1147.6 323.7H922.3L903.6 342.4V431.6L887.8 447.4H250.2L234.4 431.6V342.4L215.7 323.7H72.5L56.5 307.9V55.6Z" stroke="#4b4a4b" stroke-width="1.5" fill="none"/>
+  <g stroke="#59585a" fill="#262628" stroke-width="1.5">
+    <rect x="520" y="64" width="98" height="238" rx="4"/>
+    <rect x="551" y="59" width="36" height="27" rx="3"/>
+    <rect x="550" y="164" width="38" height="38" rx="2"/>
+    <rect x="521" y="64" width="14" height="238" stroke="none" fill="url(#pins)"/>
+    <rect x="603" y="64" width="14" height="238" stroke="none" fill="url(#pins)"/>
+  </g>
+  <g transform="translate(110.4 139.9)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">#</text><text class="id" y="25">S1</text>
+  </g>
+  <g transform="translate(199.3 93.6)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">T</text><text class="id" y="25">S2</text>
+  </g>
+  <g transform="translate(288.2 98.8)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">P</text><text class="id" y="25">S3</text>
+  </g>
+  <g transform="translate(377.1 139.9)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">H</text><text class="id" y="25">S4</text>
+  </g>
+  <g transform="translate(466.0 139.9)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <use xlink:href="#star" y="-9"/><text class="id" y="25">S5</text>
+  </g>
+  <g transform="translate(672.0 139.9)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <use xlink:href="#star" y="-9"/><text class="id" y="25">S6</text>
+  </g>
+  <g transform="translate(760.9 139.9)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">F</text><text class="id" y="25">S7</text>
+  </g>
+  <g transform="translate(849.8 98.8)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">P</text><text class="id" y="25">S8</text>
+  </g>
+  <g transform="translate(938.7 93.6)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">L</text><text class="id" y="25">S9</text>
+  </g>
+  <g transform="translate(1027.6 139.9)" class="down">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">T</text><text class="id" y="25">S10</text>
+  </g>
+  <g transform="translate(1109.5 139.9)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">D</text><text class="id" y="25">S11</text>
+  </g>
+  <g transform="translate(110.4 224.2)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">S</text><text class="id" y="25">S12</text>
+  </g>
+  <g transform="translate(199.3 177.9)" class="down">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">K</text><text class="id" y="25">S13</text>
+  </g>
+  <g transform="translate(288.2 183.0)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">W</text><text class="id" y="25">S14</text>
+  </g>
+  <g transform="translate(377.1 224.2)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">R</text><text class="id" y="25">S15</text>
+  </g>
+  <g transform="translate(466.0 224.2)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <use xlink:href="#star" y="-9"/><text class="id" y="25">S16</text>
+  </g>
+  <g transform="translate(672.0 224.2)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <use xlink:href="#star" y="-9"/><text class="id" y="25">S17</text>
+  </g>
+  <g transform="translate(760.9 224.2)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">R</text><text class="id" y="25">S18</text>
+  </g>
+  <g transform="translate(849.8 183.0)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">B</text><text class="id" y="25">S19</text>
+  </g>
+  <g transform="translate(938.7 177.9)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">G</text><text class="id" y="25">S20</text>
+  </g>
+  <g transform="translate(1027.6 224.2)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">S</text><text class="id" y="25">S21</text>
+  </g>
+  <g transform="translate(1109.5 224.2)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">Z</text><text class="id" y="25">S22</text>
+  </g>
+  <g transform="translate(288.2 392.2) rotate(3)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">FN</text><text class="id" y="25">S23</text>
+  </g>
+  <g transform="translate(377.1 374.9) rotate(3)" class="down">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">A</text><text class="id" y="25">S24</text>
+  </g>
+  <g transform="translate(466.0 393.6) rotate(3)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">O</text><text class="id" y="25">S25</text>
+  </g>
+  <g transform="translate(672.0 393.6) rotate(-3)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">E</text><text class="id" y="25">S26</text>
+  </g>
+  <g transform="translate(760.9 374.9) rotate(-3)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">U</text><text class="id" y="25">S27</text>
+  </g>
+  <g transform="translate(849.8 392.2) rotate(-3)">
+    <rect class="cap" x="-38" y="-36" width="76" height="72" rx="9"/>
+    <text y="3">#</text><text class="id" y="25">S28</text>
+  </g>
+  <text x="88" y="405" style="fill:#ff752d">KAT</text>
+  <path d="M133 394h32m-10 -10 10 10 -10 10" fill="none" stroke="#b7b5af" stroke-width="3"/>
+  <text x="201" y="405">cat</text>
+  <g transform="translate(1004 354) scale(5)" fill="#ff752d">
+    <path d="M0 0h2v1h1v1h1v1h6v-1h1v-1h1V0h2v6h1v6h-2v1h-2v1h-8v-1H1v-1h-2V6h1Z"/>
+    <path fill="#1c1c1e" d="M2 6h2v3H2zM10 6h2v3h-2zM6 9h2v1H6z"/>
+    <path d="M-5 7h3v1h-3zM-5 10h3v1h-3zM16 7h3v1h-3zM16 10h3v1h-3z"/>
+  </g>
+</svg>
