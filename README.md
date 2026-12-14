@@ -1,4 +1,4 @@
-<p align="center">stenoboard ergo</p>
+<h1 align="center">stenoboard ergo</h1>
 
 <picture>
   <source media="(prefers-reduced-motion: no-preference)" srcset="docs/spin.gif">
