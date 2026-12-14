@@ -5,7 +5,7 @@
   <img src="docs/stenoboard.webp" width="100%" alt="The bare PCB with a Raspberry Pi Pico mounted between the two banks of switch footprints.">
 </picture>
 
-I built this stenotype keyboard for [Plover](https://www.openstenoproject.org/plover/). I used measurements from 12 hands to place the keys. The first snag was that two fingers can sit closer together than two keycaps can.
+I built this stenotype keyboard for [Plover](https://www.openstenoproject.org/plover/). I used measurements from multiple hands and positions with a touch screen to place the keys. The first problem was that two fingers can sit closer together than two keycaps can.
 
 [Gerber ZIP](keyboard/production/gerber_ergo.zip) &nbsp;·&nbsp; [KiCad board](keyboard/kicad/stenoboard_ergo.kicad_pcb) &nbsp;·&nbsp; [Firmware UF2](firmware/stenoboard_plover.uf2) &nbsp;·&nbsp; [Parts list](#parts-list) &nbsp;·&nbsp; [Plover setup](#plover-setup)
 
