@@ -1,4 +1,8 @@
-﻿Designator,Footprint,Quantity,Value,LCSC Part #
-"D1, D10, D11, D12, D13, D14, D15, D16, D17, D18, D19, D2, D20, D21, D22, D23, D24, D25, D26, D27, D28, D3, D4, D5, D6, D7, D8, D9",Diode_DO-35,28,D,
-"S1, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S2, S20, S21, S22, S23, S24, S25, S26, S27, S28, S3, S4, S5, S6, S7, S8, S9",Choc_V1_1.00u,28,Keyswitch,
-U2,RPi_PicoW_SMD_TH,1,Pico,
+﻿Designator,Footprint,Quantity,Value,Manufacturer,Manufacturer Part Number,Order Quantity,Source,Assembly Notes
+PCB,236.5 x 87.1 mm 2-layer FR4,1,Ergo v1 PCB,Custom,gerber_ergo.zip,1 board; supplier minimum may be higher,https://github.com/liamlangedev/stenoboard-ergo/releases/tag/v1.0.0,1.6 mm thickness; order from the Ergo Gerber ZIP
+U2,RPi_PicoW_SMD_TH,1,Raspberry Pi Pico H RP2040,Raspberry Pi,SC0917,1,https://www.raspberrypi.com/products/raspberry-pi-pico/,Factory-fitted 2 x 20 male headers; solder header tails into the carrier PCB; USB connector faces away from thumb keys
+S1-S28,Choc_V1_1.00u,28,Kailh Choc v1 Pro Red 35 gf linear,Kailh,CPG135001D01-5,3 packs of 10 switches,https://keeb.supply/products/pro-red-low-profile-switches,Direct-solder the two electrical contacts per switch; 2 spare switches
+D1-D28,Diode_DO-35,28,1N4148,Vishay,1N4148-TAP,30 individual diodes,https://www.digikey.de/de/products/detail/vishay-general-semiconductor-diodes-division/1N4148-TAP/3104053,Axial DO-35; fit bodies underneath with black cathode band to square pad 1; 2 spare diodes
+Keycaps,Choc v1 1u 16.5 x 16.5 mm,28,ChocFox CFX blank black 1u,Chosfox,HH-CFX-BK-1U*10,3 packs of 10 keycaps,https://chosfox.com/products/chocfox-cfx-choc-keycaps?variant=42171505377474,Select 1U x10 / Black; narrow caps leave a nominal 1 mm gap at the two outer pairs; 2 spares
+USB cable,USB-A to Micro-B USB 2.0,1,1 m USB data cable,StarTech.com,UUSBHAUB1M,1,https://www.startech.com/en-eu/products/uusbhaub1m,Matches the official Pico H Micro-B connector
+Feet,9.5 mm diameter x 3.8 mm high,6,Clear self-adhesive insulating bumpers,3M,SJ5306,6 individual bumpers,https://www.3mdeutschland.de/3M/de_DE/p/d/v000057380/,Mount on clear underside areas and check solder joints clear the desk

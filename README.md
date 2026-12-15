@@ -7,7 +7,7 @@
 
 I built this stenotype keyboard for [Plover](https://www.openstenoproject.org/plover/). I used measurements from multiple hands and positions with a touch screen to place the keys. The first problem was that two fingers can sit closer together than two keycaps can.
 
-[Gerber ZIP](keyboard/production/gerber_ergo.zip) &nbsp;·&nbsp; [KiCad board](keyboard/kicad/stenoboard_ergo.kicad_pcb) &nbsp;·&nbsp; [Firmware UF2](firmware/stenoboard_plover.uf2) &nbsp;·&nbsp; [Parts list](#parts-list) &nbsp;·&nbsp; [Plover setup](#plover-setup)
+[Build this keyboard](docs/build.md) &nbsp;·&nbsp; [v1.0.0 release](https://github.com/liamlangedev/stenoboard-ergo/releases/tag/v1.0.0) &nbsp;·&nbsp; [BOM](keyboard/production/bom.csv) &nbsp;·&nbsp; [Gerber ZIP](keyboard/production/gerber_ergo.zip) &nbsp;·&nbsp; [Firmware UF2](firmware/stenoboard_plover.uf2)
 
 ## Writing cat in one stroke
 
@@ -47,17 +47,32 @@ The two main rows are 18 mm apart. Trimming the outline around the thumb keys br
 
 All 28 keys work.
 
+## Build this keyboard
+
+The build guide covers PCB ordering, diode polarity, controller orientation, soldering order, all 28 individual-key checks and the first Plover stroke. It includes the real prototype photograph, pad views and the matrix pin table.
+
+[Follow the build guide](docs/build.md).
+
 ## Parts list
 
-| Qty | Part |
-|---:|---|
-| 1 | [Ergo PCB](keyboard/production/gerber_ergo.zip), 2 layers, 1.6 mm thick |
-| 1 | Raspberry Pi Pico or Pico W (RP2040) |
-| 28 | Kailh Choc v1 switches |
-| 28 | Choc 1u keycaps, 17.5 × 16.5 mm |
-| 28 | 1N4148 diodes, DO-35 |
+Use the canonical CSV for quantities, manufacturer part numbers, supplier links and pack sizes.
 
-Use `gerber_ergo.zip` for this layout. The adjacent `gerber.zip` is for the original board. The [placement file](keyboard/production/ergo/positions.csv) puts the diodes on the back and the switches and Pico on the front.
+[Download the BOM](keyboard/production/bom.csv).
+
+## v1.0.0 files
+
+| File | Purpose |
+|---|---|
+| [Gerber ZIP](keyboard/production/gerber_ergo.zip) | Order the two-layer, 1.6 mm Ergo PCB |
+| [Plover UF2](firmware/stenoboard_plover.uf2) | Flash the ready-to-use Gemini PR firmware |
+| [Switch-test UF2](firmware/stenoboard_steno.uf2) | Check S1–S28 as ordinary keyboard input |
+| [KiCad project ZIP](keyboard/production/stenoboard-ergo-v1-kicad.zip) | Edit the release hardware with KiCad 10 or newer |
+| [KiCad DRC report](keyboard/production/stenoboard-ergo-v1-drc.rpt) | Inspect the electrical checks and silkscreen warnings |
+| [SHA256 checksums](keyboard/production/SHA256SUMS) | Verify the downloaded release assets |
+
+The release page attaches these files and the BOM for direct download. Diode bodies go on the underside, with the cathode band at square pad 1. Switches and the Pico go on the top.
+
+[Open the release](https://github.com/liamlangedev/stenoboard-ergo/releases/tag/v1.0.0).
 
 ## Plover setup
 
@@ -69,21 +84,16 @@ Use `gerber_ergo.zip` for this layout. The adjacent `gerber.zip` is for the orig
 <details>
 <summary>Build the firmware from source</summary>
 
-With [QMK set up](https://docs.qmk.fm/newbs_getting_started), copy this repo's [firmware directory](firmware/) to `~/qmk_firmware/keyboards/stenoboard/`. From the QMK checkout, run:
+The firmware README records the QMK source, toolchain and commands used for the release images.
 
-```sh
-qmk compile -kb stenoboard -km plover
-qmk flash -kb stenoboard -km plover
-```
-
-When QMK asks for the bootloader, hold BOOTSEL while reconnecting USB. With this firmware installed you can also double-tap reset if your controller has a reset button.
+[Build the firmware from source](firmware/readme.md).
 
 </details>
 
 <details>
 <summary>Test the switches without Plover</summary>
 
-The [steno test keymap](firmware/keymaps/steno/keymap.c) gives each switch a distinct character. Flash it from the QMK checkout with `qmk flash -kb stenoboard -km steno`.
+Flash the [switch-test UF2](firmware/stenoboard_steno.uf2) through BOOTSEL. The [steno test keymap](firmware/keymaps/steno/keymap.c) gives each switch a distinct character. The [build guide](docs/build.md#check-all-28-switches) lists the expected output.
 
 On Linux, run `python3 tools/steno_keys.py` from this repository and open `http://127.0.0.1:8766/`. The [switch viewer](tools/steno_keys.py) needs read access to the board's `hidraw` device. The [Tk viewer](tools/stenotest.py) uses input events instead.
 

@@ -1,0 +1,113 @@
+Stenoboard Ergo v1.0.0 — KiCad CLI 10.0.8
+0 DRC errors; 0 unconnected items; 0 schematic parity issues.
+Warning counts:
+  18 silk_over_copper
+  4 silk_overlap
+
+** Drc report for stenoboard_ergo.kicad_pcb **
+** Report includes: Errors, Warnings, Exclusions **
+
+** Found 22 DRC violations **
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(-14.4000 mm, 16.4000 mm): Segment of S16 on F.Silkscreen
+    @(-13.2000 mm, 11.7525 mm): Footprint text of U2 (GP11)
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(-13.2000 mm, 14.2925 mm): Footprint text of U2 (GP12)
+    @(-14.4000 mm, 16.4000 mm): Segment of S16 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(13.0540 mm, 3.8100 mm): Footprint text of U2 (GP22)
+    @(14.4000 mm, 1.2000 mm): Segment of S17 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(13.0540 mm, 8.9000 mm): Footprint text of U2 (GP21)
+    @(14.4000 mm, 1.2000 mm): Segment of S17 on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-13.2000 mm, 11.7525 mm): Footprint text of U2 (GP11)
+    @(-12.8750 mm, 12.5500 mm): PTH pad 1 [Row 1] of D16
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-13.2000 mm, 14.2925 mm): Footprint text of U2 (GP12)
+    @(-12.8750 mm, 12.5500 mm): PTH pad 1 [Row 1] of D16
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-12.8000 mm, -13.9700 mm): Footprint text of U2 (GP3)
+    @(-12.8750 mm, -13.0700 mm): PTH pad 2 [Net-(D5-A)] of D5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-12.8000 mm, -11.4300 mm): Footprint text of U2 (GP4)
+    @(-12.8750 mm, -13.0700 mm): PTH pad 2 [Net-(D5-A)] of D5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-12.8000 mm, -6.3500 mm): Footprint text of U2 (GND)
+    @(-12.8750 mm, -5.4500 mm): PTH pad 1 [Row 0] of D5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-12.8000 mm, -3.8100 mm): Footprint text of U2 (GP6)
+    @(-12.8750 mm, -5.4500 mm): PTH pad 1 [Row 0] of D5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(33.8082 mm, 48.9873 mm): Segment of S27 on F.Silkscreen
+    @(49.8174 mm, 47.9215 mm): PTH pad 1 [Row 2] of D28
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(48.9873 mm, 48.1918 mm): Segment of S27 on F.Silkscreen
+    @(49.8174 mm, 47.9215 mm): PTH pad 1 [Row 2] of D28
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(48.9873 mm, 48.1918 mm): Segment of S27 on F.Silkscreen
+    @(49.4186 mm, 40.3119 mm): PTH pad 2 [Net-(D28-A)] of D28
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(107.9000 mm, 1.2000 mm): Segment of S22 on F.Silkscreen
+    @(107.1250 mm, 4.9300 mm): PTH pad 2 [Net-(D21-A)] of D21
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(107.9000 mm, 1.2000 mm): Segment of S22 on F.Silkscreen
+    @(107.1250 mm, 12.5500 mm): PTH pad 1 [Row 1] of D21
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(107.9000 mm, -16.8000 mm): Segment of S11 on F.Silkscreen
+    @(107.1250 mm, -5.4500 mm): PTH pad 1 [Row 0] of D10
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(107.9000 mm, -16.8000 mm): Segment of S11 on F.Silkscreen
+    @(107.1250 mm, -13.0700 mm): PTH pad 2 [Net-(D10-A)] of D10
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-12.8000 mm, 3.8100 mm): Footprint text of U2 (GP9)
+    @(-12.8750 mm, 4.9300 mm): PTH pad 2 [Net-(D16-A)] of D16
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-12.8000 mm, 6.3500 mm): Footprint text of U2 (GND)
+    @(-12.8750 mm, 4.9300 mm): PTH pad 2 [Net-(D16-A)] of D16
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-48.9873 mm, 48.1918 mm): Segment of S24 on F.Silkscreen
+    @(-49.8174 mm, 47.9215 mm): PTH pad 1 [Row 2] of D23
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-48.1918 mm, 33.0127 mm): Segment of S24 on F.Silkscreen
+    @(-49.8174 mm, 47.9215 mm): PTH pad 1 [Row 2] of D23
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(-48.1918 mm, 33.0127 mm): Segment of S24 on F.Silkscreen
+    @(-49.4186 mm, 40.3119 mm): PTH pad 2 [Net-(D23-A)] of D23
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - PTH inside courtyard
+    - NPTH inside courtyard
+    - Footprint component type doesn't match footprint pads
+
+** End of Report **

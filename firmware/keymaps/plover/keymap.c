@@ -11,10 +11,9 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     *  `-------|FN | A | O |    | E | U | # |-----------'
     *          `----------------------------'
     *
-    * FN is the command key (STN_FN = Gemini slot 0). It travels in the same
-    * packet as the chord but is not a steno key: Lapwing does not know it, so
-    * no text stroke can ever become a command. The lower-left # key is
-    * dropped for it; # stays reachable top-left and bottom-right.
+    * FN is Gemini PR slot 0 (STN_FN), sent with the other keys in the
+    * same stroke. Assign it in the host software if you want to use it
+    * for commands. # stays reachable top-left and bottom-right.
     */
 
     [_PLOVER] = LAYOUT(

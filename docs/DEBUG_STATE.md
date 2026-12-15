@@ -63,7 +63,7 @@ So: `column → switch → anode → cathode → row`. Diode direction matches
 **COL2ROW** (QMK drives the row LOW, reads the columns with pull-ups; current
 flows column→row = anode→cathode). **Electrically correct.**
 
-Diodes sit on **F.Cu (top)**, rotated 90°. S12/D12 analogous (row 1).
+Diode bodies sit on **B.Cu (underside)**, with pad 1 as the cathode. The release placement CSV and final PCB both put D1–D28 on the bottom. S12/D12 follows the same current path.
 
 More verified facts:
 - `kicad-cli pcb drc --severity-error`: **0 errors, 0 unconnected pads**
